@@ -5,7 +5,7 @@ Do one task at a time, in order. After each: run "Done when", update PROGRESS.md
 
 ## Tasks
 
-- [-] 1. Set up tooling and an empty app
+- [x] 1. Set up tooling and an empty app
   - Files: `index.html`, `src/main.ts`, `src/style.css`, `tests/smoke.test.ts`
   - Do not run `npm create vite`; package.json and configs already exist
   - Run: `npm install three@~0.187.0`
@@ -17,14 +17,14 @@ Do one task at a time, in order. After each: run "Done when", update PROGRESS.md
   - Commit: `chore: set up tooling`
   - _Requirements: 8.2, 8.5_
 
-- [~] 2. Types and repository input parsing
+- [x] 2. Types and repository input parsing
   - Files: `src/types.ts`, `src/core/parseRepo.ts`, `tests/core/parseRepo.test.ts`
   - Test valid names, URLs, `.git`, trailing slash, spaces, other hosts, `a/b/c`, `..`, empty
   - Done when: `npm run check` passes
   - Commit: `feat: parse repository input`
   - _Requirements: 1.1, 1.2, 1.3, 8.6_
 
-- [~] 3. GitHub client
+- [-] 3. GitHub client
   - Files: `src/data/github.ts`, `tests/data/github.test.ts`
   - Inject `fetchFn`; never call the real API
   - One test for every row of the error table, plus success and truncated
