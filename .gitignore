@@ -9,12 +9,5 @@ playwright-report/
 .DS_Store
 *.log
 
-# Tests
-tests/
-e2e/
 
-# Kiro specs
-.kiro/
 
-# Documentation
-docs/

@@ -181,6 +181,10 @@ export class StreetViewController {
     return this.camera.position.clone();
   }
 
+  getCharacterMesh() {
+    return this.character.getMesh();
+  }
+
   dispose(): void {
     this.character.dispose();
     this.controls.dispose();

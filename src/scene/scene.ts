@@ -379,7 +379,7 @@ export class SceneManager {
     );
     
     // Add character mesh to billboard renderer
-    const mesh = (this.streetViewController as any).character.getMesh();
+    const mesh = this.streetViewController.getCharacterMesh();
     this.billboardRenderer.setCharacterMesh(mesh);
     
     // Replace city with billboard renderer

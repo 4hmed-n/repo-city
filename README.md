@@ -1,13 +1,13 @@
 # repo-city
 See a public GitHub repository as a 3D city, and compare two side by side.
 
-> Status: v1 complete. Live demo: https://YOUR_USERNAME.github.io/repo-city/
+> Status: v1 complete. Live demo: https://ahmednumandev.github.io/repo-city/
 
 <!-- add docs/demo.gif here -->
 
 ## Setup
 ```bash
-git clone https://github.com/YOUR_USERNAME/repo-city.git
+git clone https://github.com/ahmednumandev/repo-city.git
 cd repo-city
 npm ci
 npm run dev

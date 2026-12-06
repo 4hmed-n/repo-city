@@ -117,7 +117,7 @@ Do one task at a time, in order. After each: run "Done when", update PROGRESS.md
   - Commit: `ci: verify workflows`
   - _Requirements: 8.5_
 
-- [ ] 14. Documentation and release
+- [x] 14. Documentation and release
   - Files: `README.md`, `CHANGELOG.md`, `docs/`
   - State only facts you measured or the human gave you
   - Update docs where the code differs
