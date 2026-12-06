@@ -46,14 +46,14 @@ Do one task at a time, in order. After each: run "Done when", update PROGRESS.md
   - Commit: `feat: compute city layout`
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5_
 
-- [ ] 6. Compare and statistics
+- [x] 6. Compare and statistics
   - Files: `src/core/compare.ts`, `src/core/stats.ts`, `tests/core/compare.test.ts`, `tests/core/stats.test.ts`
   - Test property 5, changed, unique, ties in top extensions, byte formatting
   - Done when: `npm run check` passes
   - Commit: `feat: compare repositories`
   - _Requirements: 6.2, 6.3, 6.4_
 
-- [ ] 7. Scene and single city rendering
+- [-] 7. Scene and single city rendering
   - Files: `src/scene/scene.ts`, `src/scene/city.ts`, `src/main.ts`, `index.html`, `src/style.css`
   - Render a hard-coded sample of about 30 files first
   - Add OrbitControls, framing, resize, dispose, WebGL-missing message

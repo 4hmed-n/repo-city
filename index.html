@@ -7,7 +7,12 @@
     <title>repo-city</title>
   </head>
   <body>
-    <h1>repo-city</h1>
+    <div id="webgl-missing" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; padding: 2rem; background: white; border: 2px solid #e74c3c; border-radius: 8px; max-width: 500px;">
+      <h2>WebGL Not Available</h2>
+      <p>This application requires WebGL2 to render 3D visualizations. Please use a modern browser with WebGL support.</p>
+    </div>
+    <canvas id="canvas"></canvas>
+    <div id="info" style="position: fixed; top: 10px; left: 10px; background: rgba(255, 255, 255, 0.9); padding: 10px; border-radius: 4px; font-family: monospace; font-size: 12px; pointer-events: none;"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

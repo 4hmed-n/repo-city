@@ -1,11 +1,13 @@
 # Progress
 ## Current state
-- Last finished task: 5
-- Next task: 6
+- Last finished task: 7
+- Next task: 8
 - Branch: feat/v1
 
 ## Log (newest first)
 <!-- date | task | what changed | commands and results | open problems -->
+- 2025-01-XX | Task 7 | Scene and single city rendering | Created src/scene/scene.ts with WebGLRenderer setup, PerspectiveCamera, lights (ambient + directional, no shadows), OrbitControls, resize handling, raycasting for hover and click, focus animation with prefers-reduced-motion support, and WebGL detection. Created src/scene/city.ts with City class that renders buildings and districts using InstancedMesh, BoxGeometry, setMatrixAt, setColorAt. Updated index.html with canvas element, WebGL-missing message div, and info overlay. Updated src/style.css for fullscreen canvas. Updated src/main.ts with hard-coded sample data (~30 files), WebGL check, scene initialization, and hover info display. `npm run check` passed. Ready for human verification. | Human needs to run `npm run dev` to verify the sample city is visible
+- 2025-01-XX | Task 6 | Compare and statistics | Created tests/core/compare.test.ts with 13 comprehensive tests covering Property 5 (diffStatuses(a,a) marks every file identical), changed files, unique files, mixed statuses, order independence, special characters, and O(n) performance. Created tests/core/stats.test.ts with 24 tests covering computeStats (top 5 extensions, ties sorted by ext asc, (none) for files without extensions) and formatBytes (B/KB/MB/GB with correct base-1024 formatting and one decimal). Both modules were already implemented correctly. All tests pass. `npm run check` passed. Committed as "feat: compare repositories". | None
 - 2025-01-XX | Task 5 | Colors and city layout | Created src/core/colors.ts with extensionOf, colorForExtension, and DIFF_COLORS. Created src/core/layout.ts with layoutCity function implementing shelf packing algorithm. Created tests/core/colors.test.ts with 25 tests and tests/core/layout.test.ts with comprehensive tests covering all 4 correctness properties (every file has one building, no overlaps, deterministic layout for shuffled input, monotonic height), 5000 cap, root files, and dotfiles. All tests pass. `npm run check` passed. Committed as "feat: compute city layout". | None
 - 2025-01-XX | Task 3 | GitHub client implementation | Created src/data/github.ts with fetchSnapshot function implementing error mapping table from design.md. Created tests/data/github.test.ts with 23 comprehensive tests covering all error conditions (fetch throws, 404, 429, 403 rate limit, 409, other non-2xx, invalid JSON, zero files), success case, and truncated flag. All tests use mock fetchFn, never calling real API. `npm run check` passed. Committed as "feat: fetch repository snapshot". | None
 - 2025-01-XX | Task 2 | Types and repository input parsing | Created src/types.ts with all interface definitions, src/core/parseRepo.ts with parseRepoInput function, tests/core/parseRepo.test.ts with 45 test cases. `npm run check` passed. | None
