@@ -16,6 +16,7 @@ export class City {
   private buildingMesh: InstancedMesh | null = null;
   private districtMesh: InstancedMesh | null = null;
   private buildings: Building[];
+  private layout: CityLayout;
   private buildingGeometry: BoxGeometry | null = null;
   private districtGeometry: BoxGeometry | null = null;
   private buildingMaterial: MeshLambertMaterial | null = null;
@@ -24,6 +25,7 @@ export class City {
 
   constructor(layout: CityLayout, diffStatuses?: Map<string, DiffStatus>) {
     this.group = new Group();
+    this.layout = layout;
     this.buildings = layout.buildings;
     this.diffStatuses = diffStatuses || null;
 
@@ -173,6 +175,10 @@ export class City {
 
   getGroup(): Group {
     return this.group;
+  }
+
+  getLayout(): CityLayout {
+    return this.layout;
   }
 
   dispose(): void {

@@ -27,6 +27,7 @@ function getElements() {
   const inputB = document.getElementById('repo-input-b') as HTMLInputElement;
   const button = document.getElementById('submit-button') as HTMLButtonElement;
   const resetButton = document.getElementById('reset-button') as HTMLButtonElement;
+  const viewModeToggle = document.getElementById('view-mode-toggle') as HTMLButtonElement;
   const status = document.getElementById('status') as HTMLDivElement;
   const info = document.getElementById('info') as HTMLDivElement;
   const modeToggle = document.getElementById('mode-toggle') as HTMLDivElement;
@@ -35,11 +36,11 @@ function getElements() {
   const repoSummary = document.getElementById('repo-summary') as HTMLDivElement;
   const fpsCounter = document.getElementById('fps-counter') as HTMLDivElement;
   
-  if (!canvas || !form || !inputA || !inputB || !button || !resetButton || !status || !info || !modeToggle || !legend || !statsPanel || !repoSummary || !fpsCounter) {
+  if (!canvas || !form || !inputA || !inputB || !button || !resetButton || !viewModeToggle || !status || !info || !modeToggle || !legend || !statsPanel || !repoSummary || !fpsCounter) {
     throw new Error('Required DOM elements not found');
   }
   
-  return { canvas, form, inputA, inputB, button, resetButton, status, info, modeToggle, legend, statsPanel, repoSummary, fpsCounter };
+  return { canvas, form, inputA, inputB, button, resetButton, viewModeToggle, status, info, modeToggle, legend, statsPanel, repoSummary, fpsCounter };
 }
 
 // Update status message
@@ -220,6 +221,12 @@ async function loadRepositories(
     );
     updateRepoSummary(repoSummaryEl, loadedA, loadedB);
     
+    // Show view mode toggle button
+    const viewModeToggle = document.getElementById('view-mode-toggle') as HTMLButtonElement;
+    if (viewModeToggle) {
+      viewModeToggle.style.display = 'block';
+    }
+    
     // Show success message with warnings if needed
     const messages: string[] = [];
     const warnings: string[] = [];
@@ -281,7 +288,7 @@ function init(): void {
   }
   
   // Get DOM elements
-  const { canvas, form, inputA, inputB, button, resetButton, status, info, modeToggle, legend, statsPanel, repoSummary, fpsCounter } = getElements();
+  const { canvas, form, inputA, inputB, button, resetButton, viewModeToggle, status, info, modeToggle, legend, statsPanel, repoSummary, fpsCounter } = getElements();
   
   // Check for debug mode
   const urlParams = new URLSearchParams(window.location.search);
@@ -309,6 +316,20 @@ function init(): void {
   // Set up reset button
   resetButton.addEventListener('click', () => {
     sceneManager.frameAll();
+  });
+  
+  // Set up view mode toggle button
+  viewModeToggle.addEventListener('click', () => {
+    const currentMode = sceneManager.getCurrentMode();
+    if (currentMode === 'aerial') {
+      sceneManager.switchToStreetView();
+      viewModeToggle.textContent = 'Aerial View';
+      viewModeToggle.setAttribute('aria-label', 'Switch to aerial view');
+    } else {
+      sceneManager.switchToAerialView();
+      viewModeToggle.textContent = 'Street View';
+      viewModeToggle.setAttribute('aria-label', 'Switch to street view');
+    }
   });
   
   // Set up form submission

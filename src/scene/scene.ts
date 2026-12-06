@@ -9,8 +9,12 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { CityLayout, DiffStatus } from '../types';
+import { ViewMode } from '../types';
 import { City } from './city';
 import { Picker } from './picking';
+import { StreetViewController } from './StreetViewController';
+import { BillboardCityRenderer } from './BillboardCityRenderer';
+import { CollisionSystem } from './CollisionSystem';
 
 interface CityData {
   city: City;
@@ -31,8 +35,17 @@ export class SceneManager {
   private lastFrameTime: number = 0;
   private frameCount: number = 0;
   private fpsUpdateTime: number = 0;
+  
+  // Street view mode
+  private viewMode: ViewMode = ViewMode.Aerial;
+  private streetViewController: StreetViewController | null = null;
+  private billboardRenderer: BillboardCityRenderer | null = null;
+  private savedOrbitState: { position: Vector3; target: Vector3 } | null = null;
+  private canvas: HTMLCanvasElement;
 
   constructor(canvas: HTMLCanvasElement, fpsElement?: HTMLElement | null) {
+    this.canvas = canvas;
+    
     // Renderer setup
     this.renderer = new WebGLRenderer({ canvas, antialias: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -249,19 +262,44 @@ export class SceneManager {
         this.frameCount = 0;
         this.fpsUpdateTime = currentTime;
       }
-    }
-    
-    this.controls.update();
-
-    // Raycast for hover
-    const cities = this.cityData.map(cd => cd.city);
-    const hoveredBuilding = this.picker.raycast(this.camera, cities);
-
-    if (this.onHover) {
-      if (hoveredBuilding) {
-        this.onHover(hoveredBuilding.path, hoveredBuilding.size);
+      
+      const deltaTime = (currentTime - this.lastFrameTime) / 1000;
+      this.lastFrameTime = currentTime;
+      
+      // Update based on view mode
+      if (this.viewMode === ViewMode.Street && this.streetViewController) {
+        this.streetViewController.update(deltaTime);
+        
+        // Update billboard rotations to face camera
+        if (this.billboardRenderer) {
+          this.billboardRenderer.updateBillboardRotations(this.camera.position);
+        }
       } else {
-        this.onHover(null, 0);
+        this.controls.update();
+      }
+    } else {
+      if (this.viewMode === ViewMode.Street && this.streetViewController) {
+        this.streetViewController.update(0.016); // Approximate 60fps
+        
+        if (this.billboardRenderer) {
+          this.billboardRenderer.updateBillboardRotations(this.camera.position);
+        }
+      } else {
+        this.controls.update();
+      }
+    }
+
+    // Raycast for hover (only in aerial mode for now)
+    if (this.viewMode === ViewMode.Aerial) {
+      const cities = this.cityData.map(cd => cd.city);
+      const hoveredBuilding = this.picker.raycast(this.camera, cities);
+
+      if (this.onHover) {
+        if (hoveredBuilding) {
+          this.onHover(hoveredBuilding.path, hoveredBuilding.size);
+        } else {
+          this.onHover(null, 0);
+        }
       }
     }
 
@@ -296,5 +334,99 @@ export class SceneManager {
     this.controls.dispose();
     this.picker.dispose();
     this.renderer.dispose();
+    
+    if (this.streetViewController) {
+      this.streetViewController.dispose();
+    }
+    if (this.billboardRenderer) {
+      this.billboardRenderer.dispose();
+    }
+  }
+
+  // Street view mode methods
+  
+  getCurrentMode(): ViewMode {
+    return this.viewMode;
+  }
+
+  switchToStreetView(): void {
+    if (this.viewMode === ViewMode.Street || this.cityData.length === 0) return;
+    
+    // Save current orbit state
+    this.savedOrbitState = {
+      position: this.camera.position.clone(),
+      target: this.controls.target.clone()
+    };
+    
+    // Get city layout (use first city for now)
+    const layout = this.cityData[0].city.getLayout();
+    
+    // Create collision system
+    const collisionSystem = new CollisionSystem(layout.buildings);
+    
+    // Create street view controller
+    this.streetViewController = new StreetViewController(
+      this.camera,
+      this.canvas,
+      layout,
+      collisionSystem
+    );
+    
+    // Create billboard renderer
+    this.billboardRenderer = new BillboardCityRenderer(
+      layout,
+      this.cityData[0].diffStatuses
+    );
+    
+    // Add character mesh to billboard renderer
+    const mesh = (this.streetViewController as any).character.getMesh();
+    this.billboardRenderer.setCharacterMesh(mesh);
+    
+    // Replace city with billboard renderer
+    for (const cd of this.cityData) {
+      this.scene.remove(cd.city.getGroup());
+    }
+    this.scene.add(this.billboardRenderer.getGroup());
+    
+    // Disable orbit controls
+    this.controls.enabled = false;
+    
+    // Set mode
+    this.viewMode = ViewMode.Street;
+  }
+
+  switchToAerialView(): void {
+    if (this.viewMode === ViewMode.Aerial) return;
+    
+    // Dispose street view components
+    if (this.streetViewController) {
+      this.streetViewController.dispose();
+      this.streetViewController = null;
+    }
+    
+    if (this.billboardRenderer) {
+      this.scene.remove(this.billboardRenderer.getGroup());
+      this.billboardRenderer.dispose();
+      this.billboardRenderer = null;
+    }
+    
+    // Restore 3D cities
+    for (const cd of this.cityData) {
+      this.scene.add(cd.city.getGroup());
+    }
+    
+    // Restore orbit controls and camera
+    this.controls.enabled = true;
+    
+    if (this.savedOrbitState) {
+      this.camera.position.copy(this.savedOrbitState.position);
+      this.controls.target.copy(this.savedOrbitState.target);
+      this.controls.update();
+    } else {
+      this.frameAll();
+    }
+    
+    // Set mode
+    this.viewMode = ViewMode.Aerial;
   }
 }
