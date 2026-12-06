@@ -24,7 +24,7 @@ Do one task at a time, in order. After each: run "Done when", update PROGRESS.md
   - Commit: `feat: parse repository input`
   - _Requirements: 1.1, 1.2, 1.3, 8.6_
 
-- [-] 3. GitHub client
+- [x] 3. GitHub client
   - Files: `src/data/github.ts`, `tests/data/github.test.ts`
   - Inject `fetchFn`; never call the real API
   - One test for every row of the error table, plus success and truncated
@@ -32,28 +32,28 @@ Do one task at a time, in order. After each: run "Done when", update PROGRESS.md
   - Commit: `feat: fetch repository snapshot`
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6_
 
-- [~] 4. Cache
+- [x] 4. Cache
   - Files: `src/data/cache.ts`, `tests/data/cache.test.ts`
   - Test hit, expired, corrupt JSON, wrong shape, storage that throws
   - Done when: `npm run check` passes
   - Commit: `feat: cache snapshots`
   - _Requirements: 3.1, 3.2, 3.3_
 
-- [~] 5. Colors and city layout
+- [x] 5. Colors and city layout
   - Files: `src/core/colors.ts`, `src/core/layout.ts`, `tests/core/colors.test.ts`, `tests/core/layout.test.ts`
   - Test correctness properties 1 to 4, the 5000 cap, root files and dotfiles
   - Done when: `npm run check` passes
   - Commit: `feat: compute city layout`
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5_
 
-- [~] 6. Compare and statistics
+- [ ] 6. Compare and statistics
   - Files: `src/core/compare.ts`, `src/core/stats.ts`, `tests/core/compare.test.ts`, `tests/core/stats.test.ts`
   - Test property 5, changed, unique, ties in top extensions, byte formatting
   - Done when: `npm run check` passes
   - Commit: `feat: compare repositories`
   - _Requirements: 6.2, 6.3, 6.4_
 
-- [~] 7. Scene and single city rendering
+- [ ] 7. Scene and single city rendering
   - Files: `src/scene/scene.ts`, `src/scene/city.ts`, `src/main.ts`, `index.html`, `src/style.css`
   - Render a hard-coded sample of about 30 files first
   - Add OrbitControls, framing, resize, dispose, WebGL-missing message
@@ -61,7 +61,7 @@ Do one task at a time, in order. After each: run "Done when", update PROGRESS.md
   - Commit: `feat: render city`
   - _Requirements: 4.6, 5.1, 8.8_
 
-- [~] 8. Input form, status and real loading
+- [ ] 8. Input form, status and real loading
   - Files: `src/ui/form.ts`, `src/ui/status.ts`, `src/main.ts`, `index.html`, `src/style.css`, `tests/ui/status.test.ts`
   - Remove the sample data
   - Flow: parse, cache, fetch, write cache, layout, render
@@ -71,7 +71,7 @@ Do one task at a time, in order. After each: run "Done when", update PROGRESS.md
   - Commit: `feat: load repositories from the form`
   - _Requirements: 1.1, 1.3, 1.4, 2.3, 2.6, 4.5_
 
-- [~] 9. Hover, focus and reset
+- [ ] 9. Hover, focus and reset
   - Files: `src/scene/picking.ts`, `src/ui/tooltip.ts`, `src/main.ts`
   - Tooltip uses textContent
   - Reset button frames everything
@@ -79,7 +79,7 @@ Do one task at a time, in order. After each: run "Done when", update PROGRESS.md
   - Commit: `feat: inspect buildings`
   - _Requirements: 5.2, 5.3, 5.4_
 
-- [~] 10. Compare mode, legend and shareable URL
+- [ ] 10. Compare mode, legend and shareable URL
   - Files: `src/ui/form.ts`, `src/ui/legend.ts`, `src/ui/urlState.ts`, `src/scene/city.ts`, `src/main.ts`, `index.html`, `tests/ui/urlState.test.ts`
   - Optional second input
   - Load both with `Promise.all` of Result values
@@ -90,7 +90,7 @@ Do one task at a time, in order. After each: run "Done when", update PROGRESS.md
   - Commit: `feat: compare two repositories`
   - _Requirements: 4.3, 6.1, 6.2, 6.3, 6.5, 7.1, 7.2_
 
-- [~] 11. Accessibility, mobile and performance pass
+- [ ] 11. Accessibility, mobile and performance pass
   - Files: `index.html`, `src/style.css`, files in `src/ui/`, `src/scene/scene.ts`
   - Check each item of requirements 8.3 and 8.4
   - Add the `?debug=1` fps counter
@@ -99,7 +99,7 @@ Do one task at a time, in order. After each: run "Done when", update PROGRESS.md
   - Commit: `fix: accessibility and performance`
   - _Requirements: 8.1, 8.3, 8.4_
 
-- [~] 12. Browser tests
+- [ ] 12. Browser tests
   - Files: `e2e/app.spec.ts`
   - Run `npx playwright install chromium`
   - Mock the API with `page.route`
@@ -109,7 +109,7 @@ Do one task at a time, in order. After each: run "Done when", update PROGRESS.md
   - Commit: `test: add browser tests`
   - _Requirements: 1.3, 2.2, 2.3, 6.1, 7.2, 8.7_
 
-- [~] 13. Verify CI and deploy workflows
+- [ ] 13. Verify CI and deploy workflows
   - Files: `.github/workflows/ci.yml`, `.github/workflows/deploy.yml`
   - The files already exist; run the same commands locally from a clean `npm ci`
   - Change them only if a command is wrong
@@ -117,7 +117,7 @@ Do one task at a time, in order. After each: run "Done when", update PROGRESS.md
   - Commit: `ci: verify workflows`
   - _Requirements: 8.5_
 
-- [~] 14. Documentation and release
+- [ ] 14. Documentation and release
   - Files: `README.md`, `CHANGELOG.md`, `docs/`
   - State only facts you measured or the human gave you
   - Update docs where the code differs
