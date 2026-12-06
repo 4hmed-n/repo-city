@@ -99,7 +99,7 @@ Do one task at a time, in order. After each: run "Done when", update PROGRESS.md
   - Commit: `fix: accessibility and performance`
   - _Requirements: 8.1, 8.3, 8.4_
 
-- [ ] 12. Browser tests
+- [x] 12. Browser tests
   - Files: `e2e/app.spec.ts`
   - Run `npx playwright install chromium`
   - Mock the API with `page.route`
@@ -109,7 +109,7 @@ Do one task at a time, in order. After each: run "Done when", update PROGRESS.md
   - Commit: `test: add browser tests`
   - _Requirements: 1.3, 2.2, 2.3, 6.1, 7.2, 8.7_
 
-- [ ] 13. Verify CI and deploy workflows
+- [x] 13. Verify CI and deploy workflows
   - Files: `.github/workflows/ci.yml`, `.github/workflows/deploy.yml`
   - The files already exist; run the same commands locally from a clean `npm ci`
   - Change them only if a command is wrong
