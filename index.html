@@ -11,8 +11,25 @@
       <h2>WebGL Not Available</h2>
       <p>This application requires WebGL2 to render 3D visualizations. Please use a modern browser with WebGL support.</p>
     </div>
+    
+    <div id="ui-overlay">
+      <form id="repo-form">
+        <label for="repo-input">Repository:</label>
+        <input 
+          type="text" 
+          id="repo-input" 
+          name="repo" 
+          placeholder="owner/repo or GitHub URL"
+          autocomplete="off"
+          required
+        />
+        <button type="submit" id="submit-button">Load</button>
+      </form>
+      <div id="status" role="status" aria-live="polite"></div>
+    </div>
+    
     <canvas id="canvas"></canvas>
-    <div id="info" style="position: fixed; top: 10px; left: 10px; background: rgba(255, 255, 255, 0.9); padding: 10px; border-radius: 4px; font-family: monospace; font-size: 12px; pointer-events: none;"></div>
+    <div id="info"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

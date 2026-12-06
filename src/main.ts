@@ -1,7 +1,11 @@
 import './style.css';
 import { SceneManager } from './scene/scene';
 import { layoutCity } from './core/layout';
-import type { FileEntry } from './types';
+import { setupForm, setFormEnabled } from './ui/form';
+import { messageFor } from './ui/status';
+import { readCache, writeCache } from './data/cache';
+import { fetchSnapshot } from './data/github';
+import type { RepoRef, RepoSnapshot } from './types';
 
 // Check WebGL availability
 function checkWebGL(): boolean {
@@ -10,54 +14,103 @@ function checkWebGL(): boolean {
   return gl !== null;
 }
 
-// Create hard-coded sample data (~30 files)
-function createSampleData(): FileEntry[] {
-  return [
-    // Root files
-    { path: 'README.md', size: 2048, sha: 'a1' },
-    { path: 'package.json', size: 1536, sha: 'a2' },
-    { path: 'tsconfig.json', size: 512, sha: 'a3' },
-    { path: '.gitignore', size: 256, sha: 'a4' },
+// Get required DOM elements
+function getElements() {
+  const canvas = document.getElementById('canvas') as HTMLCanvasElement;
+  const form = document.getElementById('repo-form') as HTMLFormElement;
+  const input = document.getElementById('repo-input') as HTMLInputElement;
+  const button = document.getElementById('submit-button') as HTMLButtonElement;
+  const status = document.getElementById('status') as HTMLDivElement;
+  const info = document.getElementById('info') as HTMLDivElement;
+  
+  if (!canvas || !form || !input || !button || !status || !info) {
+    throw new Error('Required DOM elements not found');
+  }
+  
+  return { canvas, form, input, button, status, info };
+}
+
+// Update status message
+function setStatus(statusEl: HTMLDivElement, message: string, type: 'loading' | 'error' | 'warning' | 'success') {
+  statusEl.textContent = message;
+  statusEl.className = type;
+}
+
+// Clear status message
+function clearStatus(statusEl: HTMLDivElement) {
+  statusEl.textContent = '';
+  statusEl.className = '';
+}
+
+// Load and render a repository
+async function loadRepository(
+  ref: RepoRef,
+  sceneManager: SceneManager,
+  statusEl: HTMLDivElement,
+  formEl: HTMLFormElement,
+  buttonEl: HTMLButtonElement
+): Promise<void> {
+  // Disable form
+  setFormEnabled(formEl, buttonEl, false);
+  setStatus(statusEl, 'Loading...', 'loading');
+  
+  try {
+    // Step 1: Check cache
+    const cached = readCache(ref);
+    let snapshot: RepoSnapshot;
     
-    // src/ directory
-    { path: 'src/main.ts', size: 4096, sha: 'b1' },
-    { path: 'src/types.ts', size: 2048, sha: 'b2' },
-    { path: 'src/style.css', size: 1024, sha: 'b3' },
-    { path: 'src/utils.ts', size: 3072, sha: 'b4' },
+    if (cached) {
+      console.log('Using cached snapshot');
+      snapshot = cached;
+    } else {
+      // Step 2: Fetch from GitHub
+      const result = await fetchSnapshot(ref);
+      
+      if (!result.ok) {
+        // Show error
+        const errorMsg = messageFor(result.error);
+        setStatus(statusEl, errorMsg, 'error');
+        setFormEnabled(formEl, buttonEl, true);
+        return;
+      }
+      
+      snapshot = result.value;
+      
+      // Step 3: Write to cache
+      writeCache(ref, snapshot);
+    }
     
-    // src/core/ directory
-    { path: 'src/core/colors.ts', size: 2560, sha: 'c1' },
-    { path: 'src/core/layout.ts', size: 5120, sha: 'c2' },
-    { path: 'src/core/parseRepo.ts', size: 1792, sha: 'c3' },
-    { path: 'src/core/compare.ts', size: 2304, sha: 'c4' },
-    { path: 'src/core/stats.ts', size: 1536, sha: 'c5' },
+    // Step 4: Layout
+    const layout = layoutCity(snapshot.files);
     
-    // src/data/ directory
-    { path: 'src/data/github.ts', size: 4608, sha: 'd1' },
-    { path: 'src/data/cache.ts', size: 2816, sha: 'd2' },
+    // Step 5: Render
+    sceneManager.renderCity(layout);
     
-    // src/scene/ directory
-    { path: 'src/scene/scene.ts', size: 6144, sha: 'e1' },
-    { path: 'src/scene/city.ts', size: 4352, sha: 'e2' },
+    // Show success message with warnings if needed
+    let message = `Loaded ${snapshot.fullName}`;
+    let statusType: 'success' | 'warning' = 'success';
     
-    // tests/ directory
-    { path: 'tests/smoke.test.ts', size: 512, sha: 'f1' },
-    { path: 'tests/core/colors.test.ts', size: 3584, sha: 'f2' },
-    { path: 'tests/core/layout.test.ts', size: 4096, sha: 'f3' },
-    { path: 'tests/core/parseRepo.test.ts', size: 2048, sha: 'f4' },
-    { path: 'tests/data/github.test.ts', size: 5632, sha: 'f5' },
-    { path: 'tests/data/cache.test.ts', size: 3072, sha: 'f6' },
+    const warnings: string[] = [];
+    if (snapshot.truncated) {
+      warnings.push('Tree truncated by GitHub');
+    }
+    if (layout.totalFiles > 5000) {
+      warnings.push(`Showing 5000 of ${layout.totalFiles} files`);
+    }
     
-    // docs/ directory
-    { path: 'docs/architecture.md', size: 8192, sha: 'g1' },
-    { path: 'docs/api.md', size: 6144, sha: 'g2' },
-    { path: 'docs/setup.md', size: 2048, sha: 'g3' },
+    if (warnings.length > 0) {
+      message += ` — ${warnings.join(', ')}`;
+      statusType = 'warning';
+    }
     
-    // config files
-    { path: 'vite.config.ts', size: 768, sha: 'h1' },
-    { path: 'vitest.config.ts', size: 640, sha: 'h2' },
-    { path: 'eslint.config.js', size: 1280, sha: 'h3' },
-  ];
+    setStatus(statusEl, message, statusType);
+    
+  } catch (err) {
+    console.warn('Unexpected error loading repository:', err);
+    setStatus(statusEl, 'An unexpected error occurred', 'error');
+  } finally {
+    setFormEnabled(formEl, buttonEl, true);
+  }
 }
 
 function init(): void {
@@ -69,38 +122,30 @@ function init(): void {
     }
     return;
   }
-
-  // Get canvas
-  const canvas = document.getElementById('canvas') as HTMLCanvasElement;
-  if (!canvas) {
-    console.warn('Canvas element not found');
-    return;
-  }
-
+  
+  // Get DOM elements
+  const { canvas, form, input, button, status, info } = getElements();
+  
   // Create scene manager
   const sceneManager = new SceneManager(canvas);
-
-  // Create sample data and layout
-  const sampleFiles = createSampleData();
-  const layout = layoutCity(sampleFiles);
-
-  console.log(`Rendering ${layout.buildings.length} buildings in ${layout.districts.length} districts`);
-
+  
   // Set up hover callback
-  const infoDiv = document.getElementById('info');
   sceneManager.setOnHover((path, size) => {
-    if (infoDiv) {
-      if (path) {
-        const kb = (size / 1024).toFixed(1);
-        infoDiv.textContent = `${path} (${kb} KB)`;
-      } else {
-        infoDiv.textContent = '';
-      }
+    if (path) {
+      const kb = (size / 1024).toFixed(1);
+      info.textContent = `${path} (${kb} KB)`;
+    } else {
+      info.textContent = '';
     }
   });
-
-  // Render the city
-  sceneManager.renderCity(layout);
+  
+  // Set up form submission
+  setupForm(form, input, (ref) => {
+    loadRepository(ref, sceneManager, status, form, button);
+  });
+  
+  // Initial state
+  clearStatus(status);
 }
 
 // Initialize when DOM is ready
@@ -109,4 +154,3 @@ if (document.readyState === 'loading') {
 } else {
   init();
 }
-
