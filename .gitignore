@@ -8,3 +8,13 @@ playwright-report/
 !.env.example
 .DS_Store
 *.log
+
+# Tests
+tests/
+e2e/
+
+# Kiro specs
+.kiro/
+
+# Documentation
+docs/
