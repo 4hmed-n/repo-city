@@ -7,8 +7,8 @@ import {
   Color,
   Raycaster,
 } from 'three';
-import type { CityLayout, Building } from '../types';
-import { colorForExtension } from '../core/colors';
+import type { CityLayout, Building, DiffStatus } from '../types';
+import { colorForExtension, DIFF_COLORS } from '../core/colors';
 
 export class City {
   private group: Group;
@@ -19,10 +19,12 @@ export class City {
   private districtGeometry: BoxGeometry | null = null;
   private buildingMaterial: MeshStandardMaterial | null = null;
   private districtMaterial: MeshStandardMaterial | null = null;
+  private diffStatuses: Map<string, DiffStatus> | null = null;
 
-  constructor(layout: CityLayout) {
+  constructor(layout: CityLayout, diffStatuses?: Map<string, DiffStatus>) {
     this.group = new Group();
     this.buildings = layout.buildings;
+    this.diffStatuses = diffStatuses || null;
 
     this.renderBuildings(layout);
     this.renderDistricts(layout);
@@ -60,8 +62,18 @@ export class City {
       matrix.setPosition(building.x, 0, building.z);
       this.buildingMesh.setMatrixAt(i, matrix);
 
-      // Set color
-      color.setHex(colorForExtension(building.ext));
+      // Set color based on mode
+      let hexColor: number;
+      if (this.diffStatuses) {
+        // Use diff colors
+        const status = this.diffStatuses.get(building.path);
+        hexColor = status ? DIFF_COLORS[status] : colorForExtension(building.ext);
+      } else {
+        // Use extension colors
+        hexColor = colorForExtension(building.ext);
+      }
+      
+      color.setHex(hexColor);
       this.buildingMesh.setColorAt(i, color);
     }
 
@@ -129,6 +141,35 @@ export class City {
     }
 
     return null;
+  }
+
+  /**
+   * Update building colors based on new diff statuses.
+   */
+  updateColors(diffStatuses: Map<string, DiffStatus> | null): void {
+    if (!this.buildingMesh) return;
+    
+    this.diffStatuses = diffStatuses;
+    const color = new Color();
+    
+    for (let i = 0; i < this.buildings.length; i++) {
+      const building = this.buildings[i];
+      
+      let hexColor: number;
+      if (this.diffStatuses) {
+        const status = this.diffStatuses.get(building.path);
+        hexColor = status ? DIFF_COLORS[status] : colorForExtension(building.ext);
+      } else {
+        hexColor = colorForExtension(building.ext);
+      }
+      
+      color.setHex(hexColor);
+      this.buildingMesh.setColorAt(i, color);
+    }
+    
+    if (this.buildingMesh.instanceColor) {
+      this.buildingMesh.instanceColor.needsUpdate = true;
+    }
   }
 
   getGroup(): Group {

@@ -3,10 +3,14 @@ import { SceneManager } from './scene/scene';
 import { layoutCity } from './core/layout';
 import { setupForm, setFormEnabled } from './ui/form';
 import { setupTooltip } from './ui/tooltip';
+import { setupLegend, updateLegend, updateStats, type ColorMode } from './ui/legend';
 import { messageFor } from './ui/status';
+import { parseUrlState, updateUrlState } from './ui/urlState';
 import { readCache, writeCache } from './data/cache';
 import { fetchSnapshot } from './data/github';
-import type { RepoRef, RepoSnapshot } from './types';
+import { diffStatuses } from './core/compare';
+import { computeStats } from './core/stats';
+import type { RepoRef, RepoSnapshot, Result, LoadError, CityLayout, RepoStats } from './types';
 
 // Check WebGL availability
 function checkWebGL(): boolean {
@@ -19,17 +23,21 @@ function checkWebGL(): boolean {
 function getElements() {
   const canvas = document.getElementById('canvas') as HTMLCanvasElement;
   const form = document.getElementById('repo-form') as HTMLFormElement;
-  const input = document.getElementById('repo-input') as HTMLInputElement;
+  const inputA = document.getElementById('repo-input-a') as HTMLInputElement;
+  const inputB = document.getElementById('repo-input-b') as HTMLInputElement;
   const button = document.getElementById('submit-button') as HTMLButtonElement;
   const resetButton = document.getElementById('reset-button') as HTMLButtonElement;
   const status = document.getElementById('status') as HTMLDivElement;
   const info = document.getElementById('info') as HTMLDivElement;
+  const modeToggle = document.getElementById('mode-toggle') as HTMLDivElement;
+  const legend = document.getElementById('legend') as HTMLDivElement;
+  const statsPanel = document.getElementById('stats-panel') as HTMLDivElement;
   
-  if (!canvas || !form || !input || !button || !resetButton || !status || !info) {
+  if (!canvas || !form || !inputA || !inputB || !button || !resetButton || !status || !info || !modeToggle || !legend || !statsPanel) {
     throw new Error('Required DOM elements not found');
   }
   
-  return { canvas, form, input, button, resetButton, status, info };
+  return { canvas, form, inputA, inputB, button, resetButton, status, info, modeToggle, legend, statsPanel };
 }
 
 // Update status message
@@ -44,71 +52,179 @@ function clearStatus(statusEl: HTMLDivElement) {
   statusEl.className = '';
 }
 
-// Load and render a repository
-async function loadRepository(
-  ref: RepoRef,
+// Load a single repository snapshot
+async function loadSnapshot(ref: RepoRef): Promise<Result<RepoSnapshot, LoadError>> {
+  // Step 1: Check cache
+  const cached = readCache(ref);
+  if (cached) {
+    return { ok: true, value: cached };
+  }
+  
+  // Step 2: Fetch from GitHub
+  const result = await fetchSnapshot(ref);
+  
+  if (result.ok) {
+    // Step 3: Write to cache
+    writeCache(ref, result.value);
+  }
+  
+  return result;
+}
+
+interface LoadedRepo {
+  ref: RepoRef;
+  snapshot: RepoSnapshot;
+  layout: CityLayout;
+  stats: RepoStats;
+}
+
+// Load and render repositories
+async function loadRepositories(
+  refA: RepoRef | null,
+  refB: RepoRef | null,
   sceneManager: SceneManager,
   statusEl: HTMLDivElement,
   formEl: HTMLFormElement,
-  buttonEl: HTMLButtonElement
+  buttonEl: HTMLButtonElement,
+  modeToggleEl: HTMLDivElement,
+  legendEl: HTMLDivElement,
+  statsPanelEl: HTMLDivElement,
+  currentColorMode: ColorMode
 ): Promise<void> {
   // Disable form
   setFormEnabled(formEl, buttonEl, false);
   setStatus(statusEl, 'Loading...', 'loading');
   
   try {
-    // Step 1: Check cache
-    const cached = readCache(ref);
-    let snapshot: RepoSnapshot;
+    // Load both repos in parallel
+    const results = await Promise.all([
+      refA ? loadSnapshot(refA) : Promise.resolve(null),
+      refB ? loadSnapshot(refB) : Promise.resolve(null),
+    ]);
     
-    if (cached) {
-      console.log('Using cached snapshot');
-      snapshot = cached;
-    } else {
-      // Step 2: Fetch from GitHub
-      const result = await fetchSnapshot(ref);
-      
-      if (!result.ok) {
-        // Show error
-        const errorMsg = messageFor(result.error);
-        setStatus(statusEl, errorMsg, 'error');
-        setFormEnabled(formEl, buttonEl, true);
-        return;
+    const resultA = results[0];
+    const resultB = results[1];
+    
+    // Check if at least one succeeded
+    const hasA = resultA && resultA.ok;
+    const hasB = resultB && resultB.ok;
+    
+    if (!hasA && !hasB) {
+      // Both failed
+      const errors: string[] = [];
+      if (resultA && !resultA.ok) {
+        errors.push(`A: ${messageFor(resultA.error)}`);
       }
-      
-      snapshot = result.value;
-      
-      // Step 3: Write to cache
-      writeCache(ref, snapshot);
+      if (resultB && !resultB.ok) {
+        errors.push(`B: ${messageFor(resultB.error)}`);
+      }
+      setStatus(statusEl, errors.join('; '), 'error');
+      setFormEnabled(formEl, buttonEl, true);
+      return;
     }
     
-    // Step 4: Layout
-    const layout = layoutCity(snapshot.files);
+    // Prepare loaded repos
+    const loadedA: LoadedRepo | null = hasA && resultA.ok ? {
+      ref: refA!,
+      snapshot: resultA.value,
+      layout: layoutCity(resultA.value.files),
+      stats: computeStats(resultA.value.files),
+    } : null;
     
-    // Step 5: Render
-    sceneManager.renderCity(layout);
+    const loadedB: LoadedRepo | null = hasB && resultB.ok ? {
+      ref: refB!,
+      snapshot: resultB.value,
+      layout: layoutCity(resultB.value.files),
+      stats: computeStats(resultB.value.files),
+    } : null;
+    
+    // Update URL state
+    updateUrlState({
+      repoA: loadedA?.ref || null,
+      repoB: loadedB?.ref || null,
+    });
+    
+    // Compute diff if we have two repos
+    let diffA = undefined;
+    let diffB = undefined;
+    
+    if (loadedA && loadedB) {
+      const diff = diffStatuses(loadedA.snapshot.files, loadedB.snapshot.files);
+      diffA = currentColorMode === 'difference' ? diff.a : undefined;
+      diffB = currentColorMode === 'difference' ? diff.b : undefined;
+    }
+    
+    // Render cities
+    if (loadedA && loadedB) {
+      sceneManager.renderCities(
+        loadedA.layout,
+        loadedA.snapshot.fullName,
+        loadedB.layout,
+        loadedB.snapshot.fullName,
+        diffA,
+        diffB
+      );
+    } else if (loadedA) {
+      sceneManager.renderCity(loadedA.layout, loadedA.snapshot.fullName);
+    } else if (loadedB) {
+      sceneManager.renderCity(loadedB.layout, loadedB.snapshot.fullName);
+    }
+    
+    // Update UI
+    const hasSecondRepo = !!(loadedA && loadedB);
+    updateLegend(legendEl, modeToggleEl, currentColorMode, hasSecondRepo);
+    updateStats(
+      statsPanelEl,
+      loadedA?.stats || null,
+      loadedB?.stats || null,
+      loadedA?.snapshot.fullName || null,
+      loadedB?.snapshot.fullName || null
+    );
     
     // Show success message with warnings if needed
-    let message = `Loaded ${snapshot.fullName}`;
+    const messages: string[] = [];
+    const warnings: string[] = [];
+    
+    if (loadedA) {
+      messages.push(loadedA.snapshot.fullName);
+      if (loadedA.snapshot.truncated) {
+        warnings.push('A: tree truncated');
+      }
+      if (loadedA.layout.totalFiles > 5000) {
+        warnings.push(`A: showing 5000 of ${loadedA.layout.totalFiles} files`);
+      }
+    }
+    
+    if (loadedB) {
+      messages.push(loadedB.snapshot.fullName);
+      if (loadedB.snapshot.truncated) {
+        warnings.push('B: tree truncated');
+      }
+      if (loadedB.layout.totalFiles > 5000) {
+        warnings.push(`B: showing 5000 of ${loadedB.layout.totalFiles} files`);
+      }
+    }
+    
+    // Report errors for failed repos
+    if (resultA && !resultA.ok) {
+      warnings.push(`A: ${messageFor(resultA.error)}`);
+    }
+    if (resultB && !resultB.ok) {
+      warnings.push(`B: ${messageFor(resultB.error)}`);
+    }
+    
+    let statusMessage = `Loaded ${messages.join(', ')}`;
     let statusType: 'success' | 'warning' = 'success';
     
-    const warnings: string[] = [];
-    if (snapshot.truncated) {
-      warnings.push('Tree truncated by GitHub');
-    }
-    if (layout.totalFiles > 5000) {
-      warnings.push(`Showing 5000 of ${layout.totalFiles} files`);
-    }
-    
     if (warnings.length > 0) {
-      message += ` — ${warnings.join(', ')}`;
+      statusMessage += ` — ${warnings.join('; ')}`;
       statusType = 'warning';
     }
     
-    setStatus(statusEl, message, statusType);
+    setStatus(statusEl, statusMessage, statusType);
     
   } catch (err) {
-    console.warn('Unexpected error loading repository:', err);
+    console.warn('Unexpected error loading repositories:', err);
     setStatus(statusEl, 'An unexpected error occurred', 'error');
   } finally {
     setFormEnabled(formEl, buttonEl, true);
@@ -126,7 +242,7 @@ function init(): void {
   }
   
   // Get DOM elements
-  const { canvas, form, input, button, resetButton, status, info } = getElements();
+  const { canvas, form, inputA, inputB, button, resetButton, status, info, modeToggle, legend, statsPanel } = getElements();
   
   // Create scene manager
   const sceneManager = new SceneManager(canvas);
@@ -135,18 +251,44 @@ function init(): void {
   const updateTooltip = setupTooltip(info);
   sceneManager.setOnHover(updateTooltip);
   
+  // Track current color mode
+  let currentColorMode: ColorMode = 'type';
+  
+  // Set up legend and mode toggle
+  setupLegend(legend, modeToggle, {
+    onModeChange: (mode) => {
+      currentColorMode = mode;
+      sceneManager.updateColorMode(mode === 'difference');
+      updateLegend(legend, modeToggle, mode, sceneManager.hasTwoCities());
+    },
+  });
+  
   // Set up reset button
   resetButton.addEventListener('click', () => {
     sceneManager.frameAll();
   });
   
   // Set up form submission
-  setupForm(form, input, (ref) => {
-    loadRepository(ref, sceneManager, status, form, button);
+  setupForm(form, inputA, inputB, (refA, refB) => {
+    loadRepositories(refA, refB, sceneManager, status, form, button, modeToggle, legend, statsPanel, currentColorMode);
   });
   
-  // Initial state
-  clearStatus(status);
+  // Check URL parameters and auto-load
+  const urlState = parseUrlState();
+  if (urlState.repoA || urlState.repoB) {
+    // Populate inputs
+    if (urlState.repoA) {
+      inputA.value = `${urlState.repoA.owner}/${urlState.repoA.repo}`;
+    }
+    if (urlState.repoB) {
+      inputB.value = `${urlState.repoB.owner}/${urlState.repoB.repo}`;
+    }
+    // Auto-load
+    loadRepositories(urlState.repoA, urlState.repoB, sceneManager, status, form, button, modeToggle, legend, statsPanel, currentColorMode);
+  } else {
+    // Initial state
+    clearStatus(status);
+  }
 }
 
 // Initialize when DOM is ready

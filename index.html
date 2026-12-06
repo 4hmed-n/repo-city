@@ -14,18 +14,41 @@
     
     <div id="ui-overlay">
       <form id="repo-form">
-        <label for="repo-input">Repository:</label>
+        <label for="repo-input-a">Repository A:</label>
         <input 
           type="text" 
-          id="repo-input" 
-          name="repo" 
+          id="repo-input-a" 
+          name="repo-a" 
           placeholder="owner/repo or GitHub URL"
           autocomplete="off"
-          required
+        />
+        <label for="repo-input-b">Repository B (optional):</label>
+        <input 
+          type="text" 
+          id="repo-input-b" 
+          name="repo-b" 
+          placeholder="owner/repo or GitHub URL"
+          autocomplete="off"
         />
         <button type="submit" id="submit-button">Load</button>
       </form>
       <div id="status" role="status" aria-live="polite"></div>
+      
+      <div id="mode-toggle" style="display: none;">
+        <label>
+          <input type="radio" name="color-mode" value="type" checked />
+          By Type
+        </label>
+        <label>
+          <input type="radio" name="color-mode" value="difference" />
+          By Difference
+        </label>
+      </div>
+      
+      <div id="legend" style="display: none;"></div>
+      
+      <div id="stats-panel" style="display: none;"></div>
+      
       <button type="button" id="reset-button">Reset View</button>
     </div>
     

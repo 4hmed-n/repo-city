@@ -8,16 +8,22 @@ import {
   Vector3,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import type { CityLayout } from '../types';
+import type { CityLayout, DiffStatus } from '../types';
 import { City } from './city';
 import { Picker } from './picking';
+
+interface CityData {
+  city: City;
+  name: string;
+  diffStatuses?: Map<string, DiffStatus>;
+}
 
 export class SceneManager {
   private renderer: WebGLRenderer;
   private scene: Scene;
   private camera: PerspectiveCamera;
   private controls: OrbitControls;
-  private cities: City[] = [];
+  private cityData: CityData[] = [];
   private picker: Picker;
   private animationId: number | null = null;
   private onHover?: (path: string | null, size: number) => void;
@@ -56,9 +62,7 @@ export class SceneManager {
 
     // Picker for raycasting and interactions
     this.picker = new Picker(canvas);
-    this.picker.setOnClick(this.camera, this.cities, (building) => {
-      this.focusOnBuilding(building.x, building.z, building.height);
-    });
+    this.updatePicker();
 
     // Resize handling
     window.addEventListener('resize', this.handleResize);
@@ -69,6 +73,13 @@ export class SceneManager {
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(window.innerWidth, window.innerHeight);
   };
+
+  private updatePicker(): void {
+    const cities = this.cityData.map(cd => cd.city);
+    this.picker.setOnClick(this.camera, cities, (building) => {
+      this.focusOnBuilding(building.x, building.z, building.height);
+    });
+  }
 
   private focusOnBuilding(x: number, z: number, height: number): void {
     const targetPos = new Vector3(x, height / 2, z);
@@ -120,28 +131,70 @@ export class SceneManager {
     this.onHover = callback;
   }
 
-  renderCity(layout: CityLayout): void {
+  renderCity(layout: CityLayout, name: string = '', diffStatuses?: Map<string, DiffStatus>): void {
     this.dispose();
     
-    const city = new City(layout);
-    this.cities.push(city);
+    const city = new City(layout, diffStatuses);
+    this.cityData.push({ city, name, diffStatuses });
     this.scene.add(city.getGroup());
     
-    // Update picker with new cities
-    this.picker.setOnClick(this.camera, this.cities, (building) => {
-      this.focusOnBuilding(building.x, building.z, building.height);
-    });
-    
+    this.updatePicker();
     this.frameAll();
     this.start();
   }
 
+  renderCities(
+    layoutA: CityLayout,
+    nameA: string,
+    layoutB: CityLayout,
+    nameB: string,
+    diffStatusesA?: Map<string, DiffStatus>,
+    diffStatusesB?: Map<string, DiffStatus>
+  ): void {
+    this.dispose();
+    
+    const cityA = new City(layoutA, diffStatusesA);
+    const cityB = new City(layoutB, diffStatusesB);
+    
+    // Position cities with 10 unit gap
+    const gap = 10;
+    cityA.getGroup().position.x = -(layoutA.width / 2 + gap / 2);
+    cityB.getGroup().position.x = layoutB.width / 2 + gap / 2;
+    
+    this.cityData.push({ city: cityA, name: nameA, diffStatuses: diffStatusesA });
+    this.cityData.push({ city: cityB, name: nameB, diffStatuses: diffStatusesB });
+    
+    this.scene.add(cityA.getGroup());
+    this.scene.add(cityB.getGroup());
+    
+    // TODO: Add text labels for city names (using HTML overlay or canvas sprites)
+    // For now, names are shown in stats panel
+    
+    this.updatePicker();
+    this.frameAll();
+    this.start();
+  }
+
+  updateColorMode(useDiffColors: boolean): void {
+    for (const cd of this.cityData) {
+      if (useDiffColors && cd.diffStatuses) {
+        cd.city.updateColors(cd.diffStatuses);
+      } else {
+        cd.city.updateColors(null);
+      }
+    }
+  }
+
+  hasTwoCities(): boolean {
+    return this.cityData.length === 2;
+  }
+
   frameAll(): void {
-    if (this.cities.length === 0) return;
+    if (this.cityData.length === 0) return;
 
     const box = new Box3();
-    for (const city of this.cities) {
-      const cityBox = new Box3().setFromObject(city.getGroup());
+    for (const cd of this.cityData) {
+      const cityBox = new Box3().setFromObject(cd.city.getGroup());
       box.union(cityBox);
     }
 
@@ -165,7 +218,8 @@ export class SceneManager {
     this.controls.update();
 
     // Raycast for hover
-    const hoveredBuilding = this.picker.raycast(this.camera, this.cities);
+    const cities = this.cityData.map(cd => cd.city);
+    const hoveredBuilding = this.picker.raycast(this.camera, cities);
 
     if (this.onHover) {
       if (hoveredBuilding) {
@@ -192,11 +246,11 @@ export class SceneManager {
   }
 
   dispose(): void {
-    for (const city of this.cities) {
-      this.scene.remove(city.getGroup());
-      city.dispose();
+    for (const cd of this.cityData) {
+      this.scene.remove(cd.city.getGroup());
+      cd.city.dispose();
     }
-    this.cities = [];
+    this.cityData = [];
   }
 
   destroy(): void {

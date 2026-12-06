@@ -1,24 +1,26 @@
 import { parseRepoInput } from '../core/parseRepo';
 import type { RepoRef } from '../types';
 
-export type FormSubmitCallback = (ref: RepoRef) => void;
+export type FormSubmitCallback = (refA: RepoRef | null, refB: RepoRef | null) => void;
 
 /**
- * Set up form submission handling.
+ * Set up form submission handling with optional second repository.
  */
 export function setupForm(
   formElement: HTMLFormElement,
-  inputElement: HTMLInputElement,
+  inputA: HTMLInputElement,
+  inputB: HTMLInputElement,
   onSubmit: FormSubmitCallback
 ): void {
   formElement.addEventListener('submit', (e) => {
     e.preventDefault();
     
-    const input = inputElement.value;
-    const ref = parseRepoInput(input);
+    const refA = parseRepoInput(inputA.value);
+    const refB = inputB.value.trim() ? parseRepoInput(inputB.value) : null;
     
-    if (ref) {
-      onSubmit(ref);
+    // At least one valid repo is required
+    if (refA || refB) {
+      onSubmit(refA, refB);
     }
   });
 }
