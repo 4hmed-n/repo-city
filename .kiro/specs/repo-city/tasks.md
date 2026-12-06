@@ -53,7 +53,7 @@ Do one task at a time, in order. After each: run "Done when", update PROGRESS.md
   - Commit: `feat: compare repositories`
   - _Requirements: 6.2, 6.3, 6.4_
 
-- [ ] 7. Scene and single city rendering
+- [x] 7. Scene and single city rendering
   - Files: `src/scene/scene.ts`, `src/scene/city.ts`, `src/main.ts`, `index.html`, `src/style.css`
   - Render a hard-coded sample of about 30 files first
   - Add OrbitControls, framing, resize, dispose, WebGL-missing message
@@ -61,7 +61,7 @@ Do one task at a time, in order. After each: run "Done when", update PROGRESS.md
   - Commit: `feat: render city`
   - _Requirements: 4.6, 5.1, 8.8_
 
-- [ ] 8. Input form, status and real loading
+- [x] 8. Input form, status and real loading
   - Files: `src/ui/form.ts`, `src/ui/status.ts`, `src/main.ts`, `index.html`, `src/style.css`, `tests/ui/status.test.ts`
   - Remove the sample data
   - Flow: parse, cache, fetch, write cache, layout, render

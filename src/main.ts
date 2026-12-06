@@ -2,6 +2,7 @@ import './style.css';
 import { SceneManager } from './scene/scene';
 import { layoutCity } from './core/layout';
 import { setupForm, setFormEnabled } from './ui/form';
+import { setupTooltip } from './ui/tooltip';
 import { messageFor } from './ui/status';
 import { readCache, writeCache } from './data/cache';
 import { fetchSnapshot } from './data/github';
@@ -20,14 +21,15 @@ function getElements() {
   const form = document.getElementById('repo-form') as HTMLFormElement;
   const input = document.getElementById('repo-input') as HTMLInputElement;
   const button = document.getElementById('submit-button') as HTMLButtonElement;
+  const resetButton = document.getElementById('reset-button') as HTMLButtonElement;
   const status = document.getElementById('status') as HTMLDivElement;
   const info = document.getElementById('info') as HTMLDivElement;
   
-  if (!canvas || !form || !input || !button || !status || !info) {
+  if (!canvas || !form || !input || !button || !resetButton || !status || !info) {
     throw new Error('Required DOM elements not found');
   }
   
-  return { canvas, form, input, button, status, info };
+  return { canvas, form, input, button, resetButton, status, info };
 }
 
 // Update status message
@@ -124,19 +126,18 @@ function init(): void {
   }
   
   // Get DOM elements
-  const { canvas, form, input, button, status, info } = getElements();
+  const { canvas, form, input, button, resetButton, status, info } = getElements();
   
   // Create scene manager
   const sceneManager = new SceneManager(canvas);
   
-  // Set up hover callback
-  sceneManager.setOnHover((path, size) => {
-    if (path) {
-      const kb = (size / 1024).toFixed(1);
-      info.textContent = `${path} (${kb} KB)`;
-    } else {
-      info.textContent = '';
-    }
+  // Set up tooltip using tooltip module
+  const updateTooltip = setupTooltip(info);
+  sceneManager.setOnHover(updateTooltip);
+  
+  // Set up reset button
+  resetButton.addEventListener('click', () => {
+    sceneManager.frameAll();
   });
   
   // Set up form submission

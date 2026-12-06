@@ -112,6 +112,29 @@ body {
   color: #2e7d32;
 }
 
+#reset-button {
+  margin-top: 0.75rem;
+  padding: 0.5rem 1rem;
+  background: #757575;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+  width: 100%;
+}
+
+#reset-button:hover {
+  background: #616161;
+}
+
+#reset-button:focus {
+  outline: 2px solid #757575;
+  outline-offset: 2px;
+}
+
 #info {
   position: fixed;
   bottom: 20px;

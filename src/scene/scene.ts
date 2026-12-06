@@ -6,12 +6,11 @@ import {
   DirectionalLight,
   Box3,
   Vector3,
-  Raycaster,
-  Vector2,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { CityLayout } from '../types';
 import { City } from './city';
+import { Picker } from './picking';
 
 export class SceneManager {
   private renderer: WebGLRenderer;
@@ -19,12 +18,9 @@ export class SceneManager {
   private camera: PerspectiveCamera;
   private controls: OrbitControls;
   private cities: City[] = [];
-  private raycaster = new Raycaster();
-  private pointer = new Vector2();
+  private picker: Picker;
   private animationId: number | null = null;
   private onHover?: (path: string | null, size: number) => void;
-  private pointerDownPos = new Vector2();
-  private isDragging = false;
 
   constructor(canvas: HTMLCanvasElement) {
     // Renderer setup
@@ -58,63 +54,20 @@ export class SceneManager {
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.05;
 
+    // Picker for raycasting and interactions
+    this.picker = new Picker(canvas);
+    this.picker.setOnClick(this.camera, this.cities, (building) => {
+      this.focusOnBuilding(building.x, building.z, building.height);
+    });
+
     // Resize handling
     window.addEventListener('resize', this.handleResize);
-
-    // Pointer events
-    canvas.addEventListener('pointermove', this.handlePointerMove);
-    canvas.addEventListener('pointerdown', this.handlePointerDown);
-    canvas.addEventListener('pointerup', this.handlePointerUp);
   }
 
   private handleResize = (): void => {
     this.camera.aspect = window.innerWidth / window.innerHeight;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-  };
-
-  private handlePointerMove = (event: PointerEvent): void => {
-    // Update pointer position for raycasting
-    this.pointer.x = (event.clientX / window.innerWidth) * 2 - 1;
-    this.pointer.y = -(event.clientY / window.innerHeight) * 2 + 1;
-
-    // Check if dragging
-    if (this.pointerDownPos.x !== 0 || this.pointerDownPos.y !== 0) {
-      const dx = event.clientX - this.pointerDownPos.x;
-      const dy = event.clientY - this.pointerDownPos.y;
-      if (Math.sqrt(dx * dx + dy * dy) > 5) {
-        this.isDragging = true;
-      }
-    }
-  };
-
-  private handlePointerDown = (event: PointerEvent): void => {
-    this.pointerDownPos.set(event.clientX, event.clientY);
-    this.isDragging = false;
-  };
-
-  private handlePointerUp = (event: PointerEvent): void => {
-    if (!this.isDragging) {
-      // This was a click, not a drag
-      this.handleClick(event);
-    }
-    this.pointerDownPos.set(0, 0);
-    this.isDragging = false;
-  };
-
-  private handleClick = (event: PointerEvent): void => {
-    this.pointer.x = (event.clientX / window.innerWidth) * 2 - 1;
-    this.pointer.y = -(event.clientY / window.innerHeight) * 2 + 1;
-
-    this.raycaster.setFromCamera(this.pointer, this.camera);
-
-    for (const city of this.cities) {
-      const building = city.raycastBuilding(this.raycaster);
-      if (building) {
-        this.focusOnBuilding(building.x, building.z, building.height);
-        return;
-      }
-    }
   };
 
   private focusOnBuilding(x: number, z: number, height: number): void {
@@ -174,6 +127,11 @@ export class SceneManager {
     this.cities.push(city);
     this.scene.add(city.getGroup());
     
+    // Update picker with new cities
+    this.picker.setOnClick(this.camera, this.cities, (building) => {
+      this.focusOnBuilding(building.x, building.z, building.height);
+    });
+    
     this.frameAll();
     this.start();
   }
@@ -207,16 +165,7 @@ export class SceneManager {
     this.controls.update();
 
     // Raycast for hover
-    this.raycaster.setFromCamera(this.pointer, this.camera);
-    let hoveredBuilding = null;
-
-    for (const city of this.cities) {
-      const building = city.raycastBuilding(this.raycaster);
-      if (building) {
-        hoveredBuilding = building;
-        break;
-      }
-    }
+    const hoveredBuilding = this.picker.raycast(this.camera, this.cities);
 
     if (this.onHover) {
       if (hoveredBuilding) {
@@ -254,6 +203,7 @@ export class SceneManager {
     this.stop();
     this.dispose();
     window.removeEventListener('resize', this.handleResize);
+    this.picker.dispose();
     this.renderer.dispose();
   }
 }
