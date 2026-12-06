@@ -11,10 +11,32 @@ body {
   color: #333;
 }
 
+/* Skip link for keyboard navigation */
+.skip-link {
+  position: absolute;
+  top: -40px;
+  left: 0;
+  background: #0066cc;
+  color: white;
+  padding: 8px 16px;
+  text-decoration: none;
+  font-weight: 600;
+  z-index: 1000;
+}
+
+.skip-link:focus {
+  top: 0;
+}
+
 #canvas {
   display: block;
   width: 100%;
   height: 100vh;
+}
+
+#canvas:focus {
+  outline: 2px solid #0066cc;
+  outline-offset: -2px;
 }
 
 #ui-overlay {
@@ -83,6 +105,11 @@ body {
   cursor: not-allowed;
 }
 
+#submit-button:focus {
+  outline: 2px solid #0066cc;
+  outline-offset: 2px;
+}
+
 #repo-form.loading #submit-button {
   background: #ccc;
 }
@@ -101,28 +128,28 @@ body {
 
 #status.loading {
   background: #e3f2fd;
-  color: #1976d2;
+  color: #0d47a1; /* Darker blue for better contrast (was #1976d2) */
 }
 
 #status.error {
   background: #ffebee;
-  color: #c62828;
+  color: #b71c1c; /* Darker red for better contrast (was #c62828) */
 }
 
 #status.warning {
   background: #fff3e0;
-  color: #e65100;
+  color: #d84315; /* Darker orange for better contrast (was #e65100) */
 }
 
 #status.success {
   background: #e8f5e9;
-  color: #2e7d32;
+  color: #1b5e20; /* Darker green for better contrast (was #2e7d32) */
 }
 
 #reset-button {
   margin-top: 0.75rem;
   padding: 0.5rem 1rem;
-  background: #757575;
+  background: #546e7a; /* Slightly lighter grey for better appearance */
   color: white;
   border: none;
   border-radius: 4px;
@@ -134,7 +161,7 @@ body {
 }
 
 #reset-button:hover {
-  background: #616161;
+  background: #455a64; /* Darker on hover */
 }
 
 #reset-button:focus {
@@ -147,6 +174,14 @@ body {
   padding: 0.5rem;
   background: #f5f5f5;
   border-radius: 4px;
+  border: none;
+}
+
+#mode-toggle legend {
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+  padding: 0;
 }
 
 #mode-toggle label {
@@ -159,6 +194,11 @@ body {
 #mode-toggle input[type="radio"] {
   margin-right: 0.25rem;
   cursor: pointer;
+}
+
+#mode-toggle input[type="radio"]:focus {
+  outline: 2px solid #0066cc;
+  outline-offset: 2px;
 }
 
 #legend {
@@ -198,6 +238,7 @@ body {
   display: none;
 }
 
+/* Responsive styles for mobile */
 @media (max-width: 768px) {
   #ui-overlay {
     left: 10px;
@@ -212,4 +253,93 @@ body {
     bottom: 10px;
     max-width: none;
   }
+}
+
+/* Mobile optimization for 375px width */
+@media (max-width: 400px) {
+  #ui-overlay {
+    left: 8px;
+    right: 8px;
+    top: 8px;
+    padding: 0.75rem;
+    min-width: auto;
+  }
+  
+  #repo-form label {
+    font-size: 0.85rem;
+  }
+  
+  #repo-input-a,
+  #repo-input-b {
+    font-size: 0.85rem;
+    padding: 0.4rem;
+  }
+  
+  #submit-button,
+  #reset-button {
+    font-size: 0.85rem;
+    padding: 0.4rem 0.75rem;
+  }
+  
+  #status {
+    font-size: 0.8rem;
+  }
+  
+  #mode-toggle label {
+    font-size: 0.8rem;
+    margin-right: 0.75rem;
+  }
+  
+  #mode-toggle legend {
+    font-size: 0.8rem;
+  }
+  
+  #legend,
+  #stats-panel {
+    font-size: 0.8rem;
+  }
+  
+  #info {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    font-size: 0.7rem;
+  }
+}
+
+/* Debug FPS counter */
+#fps-counter {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  background: rgba(0, 0, 0, 0.8);
+  color: #0f0;
+  padding: 0.5rem;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 0.75rem;
+  z-index: 200;
+  pointer-events: none;
+}
+
+/* Accessibility improvements */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+#repo-summary {
+  margin-top: 0.75rem;
+  padding: 0.5rem;
+  background: #f9f9f9;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  line-height: 1.6;
 }

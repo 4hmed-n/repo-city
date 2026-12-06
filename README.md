@@ -14,7 +14,22 @@ npm run dev
 ```
 
 ## How to use
-Enter `owner/repo`. Optionally enter a second one. Drag to orbit, scroll to zoom, hover for details, click to focus.
+Enter `owner/repo`. Optionally enter a second one.
+
+**Mouse/Touch:**
+- Drag to orbit
+- Scroll/pinch to zoom
+- Hover for details
+- Click to focus a building
+
+**Keyboard:**
+- Tab through form controls
+- Arrow keys to rotate camera (when canvas is focused)
+- +/- keys to zoom in/out (when canvas is focused)
+- Enter/Space to activate buttons
+- Use "Reset View" button to frame all cities
+
+**Accessibility:** Fully keyboard accessible with screen reader support. Use `?debug=1` to show FPS counter.
 
 ## How it works
 Two GitHub API calls per repository, a pure layout step, then one InstancedMesh per city. See `.kiro/specs/repo-city/design.md`.

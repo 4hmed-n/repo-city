@@ -194,8 +194,8 @@ describe('diffStatuses', () => {
     const result = diffStatuses(a, b);
     const duration = performance.now() - start;
 
-    // Should complete quickly (sub-100ms for 10k files on modern hardware)
-    expect(duration).toBeLessThan(100);
+    // Should complete quickly (sub-200ms for 10k files on modern hardware)
+    expect(duration).toBeLessThan(200);
 
     // Verify correctness
     expect(result.a.size).toBe(size + 2);

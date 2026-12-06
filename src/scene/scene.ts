@@ -27,13 +27,25 @@ export class SceneManager {
   private picker: Picker;
   private animationId: number | null = null;
   private onHover?: (path: string | null, size: number) => void;
+  private fpsElement: HTMLElement | null = null;
+  private lastFrameTime: number = 0;
+  private frameCount: number = 0;
+  private fpsUpdateTime: number = 0;
 
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(canvas: HTMLCanvasElement, fpsElement?: HTMLElement | null) {
     // Renderer setup
     this.renderer = new WebGLRenderer({ canvas, antialias: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.setClearColor(0xf5f5f5);
+
+    // FPS counter setup
+    this.fpsElement = fpsElement ?? null;
+    if (this.fpsElement) {
+      this.fpsElement.style.display = 'block';
+      this.lastFrameTime = performance.now();
+      this.fpsUpdateTime = this.lastFrameTime;
+    }
 
     // Scene
     this.scene = new Scene();
@@ -59,6 +71,16 @@ export class SceneManager {
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.05;
+    this.controls.listenToKeyEvents(window); // Enable keyboard controls
+    
+    // Keyboard accessibility: Enable arrow keys, +/-, etc.
+    this.controls.keys = {
+      LEFT: 'ArrowLeft',
+      UP: 'ArrowUp',
+      RIGHT: 'ArrowRight',
+      BOTTOM: 'ArrowDown'
+    };
+    this.controls.keyPanSpeed = 20;
 
     // Picker for raycasting and interactions
     this.picker = new Picker(canvas);
@@ -215,6 +237,20 @@ export class SceneManager {
   private animate = (): void => {
     this.animationId = requestAnimationFrame(this.animate);
     
+    // FPS calculation
+    if (this.fpsElement) {
+      const currentTime = performance.now();
+      this.frameCount++;
+      
+      // Update FPS every 500ms
+      if (currentTime - this.fpsUpdateTime >= 500) {
+        const fps = Math.round((this.frameCount * 1000) / (currentTime - this.fpsUpdateTime));
+        this.fpsElement.textContent = `FPS: ${fps}`;
+        this.frameCount = 0;
+        this.fpsUpdateTime = currentTime;
+      }
+    }
+    
     this.controls.update();
 
     // Raycast for hover
@@ -257,6 +293,7 @@ export class SceneManager {
     this.stop();
     this.dispose();
     window.removeEventListener('resize', this.handleResize);
+    this.controls.dispose();
     this.picker.dispose();
     this.renderer.dispose();
   }

@@ -2,7 +2,8 @@ import {
   Group,
   InstancedMesh,
   BoxGeometry,
-  MeshStandardMaterial,
+  MeshLambertMaterial,
+  MeshBasicMaterial,
   Matrix4,
   Color,
   Raycaster,
@@ -17,8 +18,8 @@ export class City {
   private buildings: Building[];
   private buildingGeometry: BoxGeometry | null = null;
   private districtGeometry: BoxGeometry | null = null;
-  private buildingMaterial: MeshStandardMaterial | null = null;
-  private districtMaterial: MeshStandardMaterial | null = null;
+  private buildingMaterial: MeshLambertMaterial | null = null;
+  private districtMaterial: MeshBasicMaterial | null = null;
   private diffStatuses: Map<string, DiffStatus> | null = null;
 
   constructor(layout: CityLayout, diffStatuses?: Map<string, DiffStatus>) {
@@ -38,10 +39,8 @@ export class City {
     this.buildingGeometry = new BoxGeometry(1, 1, 1);
     this.buildingGeometry.translate(0, 0.5, 0);
 
-    // Create material with vertex colors
-    this.buildingMaterial = new MeshStandardMaterial({
-      vertexColors: true,
-    });
+    // Create material - colors will be set per-instance via setColorAt
+    this.buildingMaterial = new MeshLambertMaterial();
 
     // Create instanced mesh
     this.buildingMesh = new InstancedMesh(
@@ -97,7 +96,7 @@ export class City {
     this.districtGeometry = new BoxGeometry(1, 0.05, 1);
 
     // Create material
-    this.districtMaterial = new MeshStandardMaterial({
+    this.districtMaterial = new MeshBasicMaterial({
       color: 0xe0e0e0,
     });
 

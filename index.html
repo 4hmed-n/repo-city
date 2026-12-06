@@ -4,16 +4,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'" />
-    <title>repo-city</title>
+    <title>repo-city - 3D Repository Visualizer</title>
+    <meta name="description" content="Visualize GitHub repositories as 3D cities and compare them side by side" />
   </head>
   <body>
+    <a href="#canvas" class="skip-link">Skip to visualization</a>
+    
     <div id="webgl-missing" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; padding: 2rem; background: white; border: 2px solid #e74c3c; border-radius: 8px; max-width: 500px;">
       <h2>WebGL Not Available</h2>
       <p>This application requires WebGL2 to render 3D visualizations. Please use a modern browser with WebGL support.</p>
     </div>
     
     <div id="ui-overlay">
-      <form id="repo-form">
+      <form id="repo-form" aria-label="Repository loader">
         <label for="repo-input-a">Repository A:</label>
         <input 
           type="text" 
@@ -21,6 +24,7 @@
           name="repo-a" 
           placeholder="owner/repo or GitHub URL"
           autocomplete="off"
+          aria-describedby="repo-input-help"
         />
         <label for="repo-input-b">Repository B (optional):</label>
         <input 
@@ -29,31 +33,37 @@
           name="repo-b" 
           placeholder="owner/repo or GitHub URL"
           autocomplete="off"
+          aria-describedby="repo-input-help"
         />
+        <span id="repo-input-help" class="visually-hidden">Enter a GitHub repository in the format owner/repo or paste a GitHub URL</span>
         <button type="submit" id="submit-button">Load</button>
       </form>
-      <div id="status" role="status" aria-live="polite"></div>
+      <div id="status" role="status" aria-live="polite" aria-atomic="true"></div>
       
-      <div id="mode-toggle" style="display: none;">
+      <fieldset id="mode-toggle" style="display: none;" aria-label="Color mode selection">
+        <legend>Color Mode:</legend>
         <label>
-          <input type="radio" name="color-mode" value="type" checked />
+          <input type="radio" name="color-mode" value="type" checked aria-label="Color by file type" />
           By Type
         </label>
         <label>
-          <input type="radio" name="color-mode" value="difference" />
+          <input type="radio" name="color-mode" value="difference" aria-label="Color by difference" />
           By Difference
         </label>
-      </div>
+      </fieldset>
       
-      <div id="legend" style="display: none;"></div>
+      <div id="legend" style="display: none;" aria-label="Color legend"></div>
       
-      <div id="stats-panel" style="display: none;"></div>
+      <div id="stats-panel" style="display: none;" role="region" aria-label="Repository statistics"></div>
       
-      <button type="button" id="reset-button">Reset View</button>
+      <div id="repo-summary" style="display: none;" role="region" aria-live="polite" aria-atomic="true"></div>
+      
+      <button type="button" id="reset-button" aria-label="Reset camera view to show all cities">Reset View</button>
     </div>
     
-    <canvas id="canvas"></canvas>
-    <div id="info"></div>
+    <canvas id="canvas" tabindex="0" role="img" aria-label="3D visualization of repository structure. Click and drag to rotate, mouse wheel to zoom, arrow keys to pan the view."></canvas>
+    <div id="info" role="status" aria-live="polite" aria-atomic="true"></div>
+    <div id="fps-counter" style="display: none;" role="status" aria-label="Frames per second counter"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

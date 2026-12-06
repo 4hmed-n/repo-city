@@ -9,7 +9,7 @@ import { parseUrlState, updateUrlState } from './ui/urlState';
 import { readCache, writeCache } from './data/cache';
 import { fetchSnapshot } from './data/github';
 import { diffStatuses } from './core/compare';
-import { computeStats } from './core/stats';
+import { computeStats, formatBytes } from './core/stats';
 import type { RepoRef, RepoSnapshot, Result, LoadError, CityLayout, RepoStats } from './types';
 
 // Check WebGL availability
@@ -32,12 +32,14 @@ function getElements() {
   const modeToggle = document.getElementById('mode-toggle') as HTMLDivElement;
   const legend = document.getElementById('legend') as HTMLDivElement;
   const statsPanel = document.getElementById('stats-panel') as HTMLDivElement;
+  const repoSummary = document.getElementById('repo-summary') as HTMLDivElement;
+  const fpsCounter = document.getElementById('fps-counter') as HTMLDivElement;
   
-  if (!canvas || !form || !inputA || !inputB || !button || !resetButton || !status || !info || !modeToggle || !legend || !statsPanel) {
+  if (!canvas || !form || !inputA || !inputB || !button || !resetButton || !status || !info || !modeToggle || !legend || !statsPanel || !repoSummary || !fpsCounter) {
     throw new Error('Required DOM elements not found');
   }
   
-  return { canvas, form, inputA, inputB, button, resetButton, status, info, modeToggle, legend, statsPanel };
+  return { canvas, form, inputA, inputB, button, resetButton, status, info, modeToggle, legend, statsPanel, repoSummary, fpsCounter };
 }
 
 // Update status message
@@ -50,6 +52,41 @@ function setStatus(statusEl: HTMLDivElement, message: string, type: 'loading' | 
 function clearStatus(statusEl: HTMLDivElement) {
   statusEl.textContent = '';
   statusEl.className = '';
+}
+
+// Update repository summary for accessibility
+function updateRepoSummary(
+  summaryEl: HTMLDivElement,
+  loadedA: LoadedRepo | null,
+  loadedB: LoadedRepo | null
+): void {
+  if (!loadedA && !loadedB) {
+    summaryEl.style.display = 'none';
+    return;
+  }
+  
+  summaryEl.style.display = 'block';
+  summaryEl.innerHTML = '';
+  
+  const title = document.createElement('div');
+  title.textContent = 'Repository Summary:';
+  title.style.fontWeight = '600';
+  title.style.marginBottom = '0.5rem';
+  summaryEl.appendChild(title);
+  
+  if (loadedA) {
+    const summaryA = document.createElement('p');
+    summaryA.textContent = `${loadedA.snapshot.fullName}: ${loadedA.stats.fileCount} files, total size ${formatBytes(loadedA.stats.totalBytes)}`;
+    summaryA.style.marginBottom = loadedB ? '0.25rem' : '0';
+    summaryEl.appendChild(summaryA);
+  }
+  
+  if (loadedB) {
+    const summaryB = document.createElement('p');
+    summaryB.textContent = `${loadedB.snapshot.fullName}: ${loadedB.stats.fileCount} files, total size ${formatBytes(loadedB.stats.totalBytes)}`;
+    summaryB.style.marginBottom = '0';
+    summaryEl.appendChild(summaryB);
+  }
 }
 
 // Load a single repository snapshot
@@ -89,6 +126,7 @@ async function loadRepositories(
   modeToggleEl: HTMLDivElement,
   legendEl: HTMLDivElement,
   statsPanelEl: HTMLDivElement,
+  repoSummaryEl: HTMLDivElement,
   currentColorMode: ColorMode
 ): Promise<void> {
   // Disable form
@@ -180,6 +218,7 @@ async function loadRepositories(
       loadedA?.snapshot.fullName || null,
       loadedB?.snapshot.fullName || null
     );
+    updateRepoSummary(repoSummaryEl, loadedA, loadedB);
     
     // Show success message with warnings if needed
     const messages: string[] = [];
@@ -242,10 +281,14 @@ function init(): void {
   }
   
   // Get DOM elements
-  const { canvas, form, inputA, inputB, button, resetButton, status, info, modeToggle, legend, statsPanel } = getElements();
+  const { canvas, form, inputA, inputB, button, resetButton, status, info, modeToggle, legend, statsPanel, repoSummary, fpsCounter } = getElements();
+  
+  // Check for debug mode
+  const urlParams = new URLSearchParams(window.location.search);
+  const debugMode = urlParams.get('debug') === '1';
   
   // Create scene manager
-  const sceneManager = new SceneManager(canvas);
+  const sceneManager = new SceneManager(canvas, debugMode ? fpsCounter : null);
   
   // Set up tooltip using tooltip module
   const updateTooltip = setupTooltip(info);
@@ -270,7 +313,7 @@ function init(): void {
   
   // Set up form submission
   setupForm(form, inputA, inputB, (refA, refB) => {
-    loadRepositories(refA, refB, sceneManager, status, form, button, modeToggle, legend, statsPanel, currentColorMode);
+    loadRepositories(refA, refB, sceneManager, status, form, button, modeToggle, legend, statsPanel, repoSummary, currentColorMode);
   });
   
   // Check URL parameters and auto-load
@@ -284,7 +327,7 @@ function init(): void {
       inputB.value = `${urlState.repoB.owner}/${urlState.repoB.repo}`;
     }
     // Auto-load
-    loadRepositories(urlState.repoA, urlState.repoB, sceneManager, status, form, button, modeToggle, legend, statsPanel, currentColorMode);
+    loadRepositories(urlState.repoA, urlState.repoB, sceneManager, status, form, button, modeToggle, legend, statsPanel, repoSummary, currentColorMode);
   } else {
     // Initial state
     clearStatus(status);
