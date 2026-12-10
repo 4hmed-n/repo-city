@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'self' https://api.github.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'"
+    />
+    <meta
+      name="description"
+      content="See any public GitHub repository as a walkable 3D city and compare two side by side."
+    />
+    <title>repo-city</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#repo-a">Skip to repository input</a>
+
+    <div id="app">
+      <canvas id="view" aria-label="3D city view"></canvas>
+      <p id="fallback" class="panel" hidden></p>
+
+      <!-- Expand buttons (outside panels so they're always visible) -->
+      <button type="button" class="panel-expand" id="expand-input" aria-label="Expand input panel" hidden>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+          <path d="M9 18l6-6-6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <button type="button" class="panel-expand" id="expand-side" aria-label="Expand info panel" hidden>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+          <path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+
+      <header id="panel-input" class="panel">
+        <button type="button" class="panel-collapse" id="collapse-input" aria-label="Collapse input panel">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+            <path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <h1>repo-city</h1>
+        <p class="tagline">A public GitHub repository as a walkable 3D city.</p>
+        <form id="repo-form" novalidate>
+          <label for="repo-a">Repository</label>
+          <input
+            id="repo-a"
+            name="a"
+            type="text"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="owner/repo"
+          />
+          <label for="repo-b">Compare with (optional)</label>
+          <input
+            id="repo-b"
+            name="b"
+            type="text"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="owner/repo"
+          />
+          <button id="load" type="submit">Show city</button>
+        </form>
+        <p id="status" role="status" aria-live="polite"></p>
+      </header>
+
+      <button type="button" class="hud-toggle" id="hud-toggle" aria-label="Toggle HUD">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+          <path d="M18 15l-6-6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+
+      <div id="hud" class="panel" role="group" aria-label="View controls">
+        <div class="segmented" role="group" aria-label="View mode">
+          <button type="button" data-mode="orbit" aria-pressed="true">Orbit</button>
+          <button type="button" data-mode="street" aria-pressed="false">Street view</button>
+          <button type="button" data-mode="character" aria-pressed="false">Character</button>
+        </div>
+        <div class="hud-actions">
+          <button type="button" id="reset">Reset view</button>
+          <button type="button" id="time" aria-pressed="false">Night</button>
+        </div>
+      </div>
+
+      <p id="toast" aria-hidden="true" hidden></p>
+
+      <aside id="panel-side" class="panel" aria-label="City information">
+        <button type="button" class="panel-collapse" id="collapse-side" aria-label="Collapse info panel">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+            <path d="M9 18l6-6-6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <div id="color-mode" class="segmented" role="group" aria-label="Color mode" hidden>
+          <button type="button" data-color="type" aria-pressed="true">Type</button>
+          <button type="button" data-color="diff" aria-pressed="false">Difference</button>
+        </div>
+        <h2 id="legend-title">File types</h2>
+        <ul id="legend"></ul>
+        <div id="stats"></div>
+      </aside>
+
+      <section id="help" class="panel" aria-label="Controls">
+        <h2>Controls</h2>
+        <ul id="help-list"></ul>
+      </section>
+
+      <div id="tooltip" role="tooltip" hidden></div>
+      <div id="fps" hidden></div>
+      <canvas id="minimap" width="150" height="150" aria-label="City minimap"></canvas>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
