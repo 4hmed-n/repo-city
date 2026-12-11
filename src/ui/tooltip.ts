@@ -5,8 +5,9 @@ const MARGIN = 8;
 export class Tooltip {
   constructor(private readonly element: HTMLElement) {}
 
-  show(text: string, clientX: number, clientY: number): void {
+  show(text: string, clientX: number, clientY: number, multiline = false): void {
     this.element.textContent = text;
+    this.element.classList.toggle('preview', multiline);
     this.element.hidden = false;
     const width = this.element.offsetWidth;
     const height = this.element.offsetHeight;

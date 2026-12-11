@@ -9,11 +9,13 @@ import {
 } from './core/cityView';
 import { parseRepoInput } from './core/parseRepo';
 import { formatBytes } from './core/stats';
+import { cachedText, fetchFileText, type FileError } from './data/fileContent';
 import { loadRepo } from './data/loadRepo';
 import { Explorer } from './scene/explorer';
 import { Picking } from './scene/picking';
 import { createCityScene, type ViewMode } from './scene/scene';
 import type { RepoRef } from './types';
+import { CodePanel } from './ui/codePanel';
 import { RepoForm, type RepoFormValues } from './ui/form';
 import { Hud } from './ui/hud';
 import { renderLegend } from './ui/legend';
@@ -55,6 +57,59 @@ function start(): void {
   const fps = element<HTMLElement>('#fps');
   const tooltip = new Tooltip(element<HTMLElement>('#tooltip'));
   const minimap = new Minimap(element<HTMLCanvasElement>('#minimap'));
+  const code = new CodePanel({
+    root: element<HTMLElement>('#code'),
+    path: element<HTMLElement>('#code-path'),
+    note: element<HTMLElement>('#code-note'),
+    body: element<HTMLElement>('#code-body'),
+  });
+  element<HTMLButtonElement>('#code-close').addEventListener('click', () => code.hide());
+  window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') code.hide();
+  });
+
+  /** How far from a building the walker can be and still read its file. */
+  const INTERACT_DISTANCE = 3.5;
+  let openToken = 0;
+
+  function describeFileError(error: FileError): string {
+    if (error.kind === 'too-large') {
+      return `This file is ${formatBytes(error.size)}, too large to show here.`;
+    }
+    if (error.kind === 'binary') return 'This file is not text, so it cannot be shown here.';
+    if (error.kind === 'rate-limit') return messageFor({ kind: 'rate_limit', resetAt: error.resetAt });
+    if (error.kind === 'not-found') return 'GitHub no longer has this file.';
+    return 'The file could not be fetched. Check your connection and try again.';
+  }
+
+  async function openFile(cityIndex: number, buildingIndex: number): Promise<void> {
+    const repo = loaded[cityIndex];
+    const building = repo?.layout.buildings[buildingIndex];
+    if (!repo || !building) return;
+    const token = ++openToken;
+    code.showMessage(building.path, 'Loading…');
+    const result = await fetchFileText(repo.ref, building.sha, building.size);
+    if (token !== openToken) return;
+    if (result.ok) code.show(building.path, result.text);
+    else code.showMessage(building.path, describeFileError(result.error));
+  }
+
+  function nearestBuilding(x: number, z: number): { city: number; building: number } | null {
+    let bestCity = -1;
+    let bestBuilding = -1;
+    let bestDistance = INTERACT_DISTANCE;
+    scene.getCities().forEach((city, cityIndex) => {
+      city.layout.buildings.forEach((building, buildingIndex) => {
+        const distance = Math.hypot(building.x + city.offsetX - x, building.z - z);
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          bestCity = cityIndex;
+          bestBuilding = buildingIndex;
+        }
+      });
+    });
+    return bestCity < 0 ? null : { city: bestCity, building: bestBuilding };
+  }
 
   let loaded: LoadedRepo[] = [];
   let colorMode: ColorMode = 'type';
@@ -93,6 +148,14 @@ function start(): void {
 
   const explorer = new Explorer(scene, canvas);
   explorer.onError = (message) => setStatus(message, 'error');
+  explorer.onInteract = (x, z) => {
+    const nearest = nearestBuilding(x, z);
+    if (!nearest) {
+      setStatus('Stand closer to a building to read its file.');
+      return;
+    }
+    void openFile(nearest.city, nearest.building);
+  };
   explorer.onStatus = (message) => {
     if (message === '') setStatus(lastStatus.text, lastStatus.kind);
     else showStatus(status, message);
@@ -137,6 +200,7 @@ function start(): void {
 
   hudToggle.addEventListener('click', () => {
     hudVisible = !hudVisible;
+    hudToggle.setAttribute('aria-expanded', String(hudVisible));
     if (hudVisible) {
       hudPanel.classList.remove('collapsed');
       hudToggle.classList.remove('collapsed');
@@ -153,10 +217,19 @@ function start(): void {
         tooltip.hide();
         return;
       }
-      tooltip.show(`${building.path} · ${formatBytes(building.size)}`, clientX, clientY);
+      const head = `${building.path} · ${formatBytes(building.size)}`;
+      // Peeking never spends a request: only files already read show their source.
+      const preview = cachedText(building.sha);
+      const body =
+        preview === null
+          ? 'Click to read the file.'
+          : preview.split('\n').slice(0, 12).join('\n');
+      tooltip.show(`${head}\n\n${body}`, clientX, clientY, true);
     },
     onClick: (pick) => {
-      if (mode === 'orbit') scene.focus(pick.city, pick.building);
+      if (mode !== 'orbit') return;
+      scene.focus(pick.city, pick.building);
+      void openFile(pick.city, pick.building);
     },
   });
 
@@ -199,6 +272,16 @@ function start(): void {
     (values) => submit(values),
   );
 
+  for (const chip of document.querySelectorAll<HTMLButtonElement>('[data-example]')) {
+    chip.addEventListener('click', () => {
+      form.setValues(chip.dataset.example ?? '', '');
+      submit(form.values);
+    });
+  }
+
+  // Until a repository is loaded the page is a landing screen, not a city.
+  document.body.classList.add('idle');
+
   function recolor(): void {
     scene.setColors(loaded.map((_, index) => colorsFor(loaded, index, colorMode)));
     renderLegend(legendList, legendEntries(loaded, colorMode));
@@ -208,6 +291,7 @@ function start(): void {
 
   async function show(): Promise<void> {
     if (loaded.length < 2) colorMode = 'type';
+    document.body.classList.remove('idle');
     scene.setCities(
       loaded.map((repo, index) => ({
         name: repo.snapshot.fullName,

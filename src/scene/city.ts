@@ -69,6 +69,8 @@ export class CityMesh {
   private readonly label: THREE.Sprite;
   private readonly loader = new GLTFLoader();
   private readonly landmarkParts: ModelPart[] = [];
+  private readonly landmarkMeshes: Array<{ mesh: THREE.InstancedMesh; indices: number[] }> = [];
+  private colors: number[] = [];
   private windTime = 0;
   private disposed = false;
 
@@ -198,7 +200,9 @@ export class CityMesh {
           mesh.computeBoundingSphere();
           this.landmarks.add(mesh);
           this.landmarkParts.push(part);
+          this.landmarkMeshes.push({ mesh, indices });
         }
+        this.paintLandmarks();
       } catch (error) {
         console.warn(`Failed to load landmark model ${modelPath}:`, error);
       }
@@ -208,6 +212,7 @@ export class CityMesh {
   setColors(colors: number[]): void {
     const matrix = new THREE.Matrix4();
     const color = new THREE.Color();
+    this.colors = colors;
 
     this.walls.forEach((mesh, style) => {
       const styleIndices = this.wallBuildings[style];
@@ -248,6 +253,19 @@ export class CityMesh {
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       mesh.computeBoundingSphere();
     });
+
+    this.paintLandmarks();
+  }
+
+  /** Tints every landmark with the colour of its file, so it reads as one of the city. */
+  private paintLandmarks(): void {
+    const color = new THREE.Color();
+    for (const { mesh, indices } of this.landmarkMeshes) {
+      indices.forEach((buildingIndex, instance) => {
+        mesh.setColorAt(instance, color.setHex(this.colors[buildingIndex] ?? 0x8a8f98));
+      });
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
   }
 
   setNight(night: boolean): void {

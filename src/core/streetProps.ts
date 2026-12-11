@@ -9,6 +9,8 @@ const LAMP_INSET = 0.12;
 const CORNER_MARGIN = 0.9;
 const PARK_INSET = 0.5;
 const PARK_JITTER = 0.25;
+const PLAZA_TREE_SPACING = 6;
+const PLAZA_INSET = 0.6;
 
 export interface Tree {
   x: number;
@@ -128,6 +130,23 @@ export function placeStreetProps(map: StreetMap): StreetProps {
     for (const x of positions(left, right, trashSpacing)) {
       trashCans.push({ x, z: near - 0.3 });
       trashCans.push({ x, z: far + 0.3 });
+    }
+  }
+
+  for (const plaza of map.plazas) {
+    const left = plaza.x - plaza.width / 2 + PLAZA_INSET;
+    const right = plaza.x + plaza.width / 2 - PLAZA_INSET;
+    const near = plaza.z - plaza.depth / 2 + PLAZA_INSET;
+    const far = plaza.z + plaza.depth / 2 - PLAZA_INSET;
+    for (const x of positions(left, right, PLAZA_TREE_SPACING)) {
+      for (const z of positions(near, far, PLAZA_TREE_SPACING)) {
+        if (hash01(x, z, 17) < 0.35) continue;
+        trees.push({
+          x: x + (hash01(x, z, 15) - 0.5) * 2 * PARK_JITTER,
+          z: z + (hash01(x, z, 16) - 0.5) * 2 * PARK_JITTER,
+          size: 1.0 + hash01(x, z, 18) * 0.5,
+        });
+      }
     }
   }
 

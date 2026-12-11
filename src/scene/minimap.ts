@@ -79,33 +79,47 @@ export class Minimap {
     let minZ = Infinity;
     let maxZ = -Infinity;
     for (const city of cities) {
-      for (const building of city.layout.buildings) {
-        const x = building.x + city.offsetX;
-        minX = Math.min(minX, x);
-        maxX = Math.max(maxX, x);
-        minZ = Math.min(minZ, building.z);
-        maxZ = Math.max(maxZ, building.z);
-      }
+      const asphalt = city.map.asphalt;
+      minX = Math.min(minX, asphalt.x + city.offsetX - asphalt.width / 2);
+      maxX = Math.max(maxX, asphalt.x + city.offsetX + asphalt.width / 2);
+      minZ = Math.min(minZ, asphalt.z - asphalt.depth / 2);
+      maxZ = Math.max(maxZ, asphalt.z + asphalt.depth / 2);
     }
 
     const empty = minX > maxX;
-    this.originX = empty ? 0 : minX - BUILDING;
-    this.originZ = empty ? 0 : minZ - BUILDING;
-    const width = empty ? 1 : Math.ceil((maxX - minX + 2 * BUILDING) * SCALE);
-    const height = empty ? 1 : Math.ceil((maxZ - minZ + 2 * BUILDING) * SCALE);
+    this.originX = empty ? 0 : minX;
+    this.originZ = empty ? 0 : minZ;
+    const width = empty ? 1 : Math.ceil((maxX - minX) * SCALE);
+    const height = empty ? 1 : Math.ceil((maxZ - minZ) * SCALE);
 
     const layer = document.createElement('canvas');
     layer.width = width;
     layer.height = height;
     const ctx = layer.getContext('2d')!;
     const size = BUILDING * SCALE;
+
     for (const city of cities) {
+      const left = (x: number): number => (x + city.offsetX - this.originX) * SCALE;
+      const top = (z: number): number => (z - this.originZ) * SCALE;
+      const area = (rect: { x: number; z: number; width: number; depth: number }, fill: string): void => {
+        ctx.fillStyle = fill;
+        ctx.fillRect(
+          left(rect.x - rect.width / 2),
+          top(rect.z - rect.depth / 2),
+          rect.width * SCALE,
+          rect.depth * SCALE,
+        );
+      };
+
+      // Ground first, so the map reads as streets, paving and parks rather than dots.
+      for (const block of city.map.blocks) area(block, '#39424f');
+      for (const plaza of city.map.plazas) area(plaza, '#2c333e');
+      for (const park of city.map.parks) area(park, '#2f5a33');
+
       for (const building of city.layout.buildings) {
-        const x = (building.x + city.offsetX - this.originX) * SCALE;
-        const z = (building.z - this.originZ) * SCALE;
         const brightness = Math.min(1, building.height / 10);
         ctx.fillStyle = `rgb(${100 + brightness * 155}, ${100 + brightness * 100}, 100)`;
-        ctx.fillRect(x - size / 2, z - size / 2, size, size);
+        ctx.fillRect(left(building.x) - size / 2, top(building.z) - size / 2, size, size);
       }
     }
 

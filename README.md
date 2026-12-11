@@ -20,10 +20,11 @@ Choose a view mode in the bar at the top:
 
 | Mode | What you see | Controls |
 |---|---|---|
-| Orbit | The whole city from above | Drag to orbit, right-drag to pan, scroll to zoom, hover a building for its path and size, click to focus it |
-| Street view | First person, at eye level on the road | `W` `A` `S` `D` or the arrow keys to walk, `Shift` to run, drag, `Ctrl` or `Q` `E` to look around, scroll to look up and down |
-| Character | Third person, walking the streets | `W` `A` `S` `D` or the arrow keys to move, `Shift` to sprint, `Space` to jump, `C` to crouch, drag, `Ctrl` or `Q` `E` to turn the camera, scroll to look up and down |
+| Orbit | The whole city from above | Drag to orbit, right-drag to pan, scroll to zoom, hover a building for its path and size, click to focus it and read its source |
+| Street view | First person, at eye level on the road | `W` `A` `S` `D` or the arrow keys to walk, `Shift` to run, drag, `Ctrl` or `Q` `E` to look around, scroll to look up and down, `F` to read the nearest building |
+| Character | Third person, walking the streets | `W` `A` `S` `D` or the arrow keys to move, `Shift` to sprint, `Space` to jump, `C` to crouch, drag, `Ctrl` or `Q` `E` to turn the camera, scroll to look up and down, `F` to read the nearest building |
 
+- **Reading a file** opens its source in a side panel. Each file is fetched once and kept, so hovering a building you have already read previews its first lines without another request. Files over 1 MB and binary files are not shown.
 - **Night** switches between day and night. At night the street lamps and a share of the windows light up.
 - **Reset view** frames every city in Orbit, and puts the walker back on the road nearest the centre in the other two modes.
 - **Type / Difference** (two repositories) colours files as identical, changed or unique by Git blob SHA.

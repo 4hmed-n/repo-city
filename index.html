@@ -32,6 +32,8 @@
         </svg>
       </button>
 
+      <div id="landing" aria-hidden="true"></div>
+
       <header id="panel-input" class="panel">
         <button type="button" class="panel-collapse" id="collapse-input" aria-label="Collapse input panel">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
@@ -63,10 +65,16 @@
           />
           <button id="load" type="submit">Show city</button>
         </form>
+        <div class="examples">
+          <span>Try</span>
+          <button type="button" data-example="facebook/react">facebook/react</button>
+          <button type="button" data-example="expressjs/express">expressjs/express</button>
+          <button type="button" data-example="sindresorhus/is">sindresorhus/is</button>
+        </div>
         <p id="status" role="status" aria-live="polite"></p>
       </header>
 
-      <button type="button" class="hud-toggle" id="hud-toggle" aria-label="Toggle HUD">
+      <button type="button" class="hud-toggle" id="hud-toggle" aria-label="Toggle HUD" aria-expanded="true">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
           <path d="M18 15l-6-6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
@@ -99,6 +107,15 @@
         <h2 id="legend-title">File types</h2>
         <ul id="legend"></ul>
         <div id="stats"></div>
+      </aside>
+
+      <aside id="code" class="panel" aria-label="File source" hidden>
+        <div class="code-head">
+          <p id="code-path"></p>
+          <button type="button" id="code-close">Close</button>
+        </div>
+        <p id="code-note" hidden></p>
+        <div id="code-body" tabindex="0"></div>
       </aside>
 
       <section id="help" class="panel" aria-label="Controls">

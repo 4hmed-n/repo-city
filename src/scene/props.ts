@@ -76,9 +76,9 @@ export function buildProps(
   // make every lit material loop over hundreds of lights and stops rendering.
   const LAMP_HEIGHT = 5.0;
   const LAMP_COLOR = 0xffeaa7;
-  const LAMP_INTENSITY = 50;
-  const LAMP_DISTANCE = 40;
-  const LAMP_LIGHTS = 6;
+  const LAMP_INTENSITY = 12;
+  const LAMP_DISTANCE = 14;
+  const LAMP_LIGHTS = 8;
 
   const lampCount = props.lamps.length;
   const poles = new THREE.InstancedMesh(
@@ -111,7 +111,7 @@ export function buildProps(
 
   const lampLights: THREE.PointLight[] = [];
   for (let index = 0; index < LAMP_LIGHTS; index += 1) {
-    const light = new THREE.PointLight(LAMP_COLOR, 0, LAMP_DISTANCE, 1);
+    const light = new THREE.PointLight(LAMP_COLOR, 0, LAMP_DISTANCE, 2);
     light.visible = false;
     group.add(light);
     lampLights.push(light);

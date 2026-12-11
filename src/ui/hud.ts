@@ -32,6 +32,7 @@ const HELP: Record<ViewMode, string[][]> = {
     ['Scroll', 'look up/down'],
     ['Drag or Ctrl', 'look around'],
     ['Q E', 'turn'],
+    ['F', 'read the nearest building'],
   ],
   character: [
     ['W A S D or arrows', 'move'],
@@ -41,6 +42,7 @@ const HELP: Record<ViewMode, string[][]> = {
     ['Scroll', 'look up/down'],
     ['Drag or Ctrl', 'turn camera'],
     ['Q E', 'turn'],
+    ['F', 'read the nearest building'],
   ],
 };
 

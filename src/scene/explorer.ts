@@ -20,6 +20,8 @@ function isTyping(target: EventTarget | null): boolean {
 export class Explorer {
   onError: ((message: string) => void) | null = null;
   onStatus: ((message: string) => void) | null = null;
+  /** Called with where the walker stands when the interact key is pressed. */
+  onInteract: ((x: number, z: number) => void) | null = null;
 
   private mode: ViewMode = 'orbit';
   private readonly keys = new Set<string>();
@@ -240,6 +242,13 @@ export class Explorer {
       return;
     }
     if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.code === 'KeyF') {
+      if (!event.repeat) {
+        const walker = this.walker;
+        this.onInteract?.(walker.x, walker.z);
+      }
+      return;
+    }
     this.keys.add(event.code);
     const onButton = event.target instanceof HTMLButtonElement;
     if (!onButton && (event.code === 'Space' || event.code.startsWith('Arrow'))) {

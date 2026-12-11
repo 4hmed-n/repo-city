@@ -14,6 +14,10 @@ const LINE_MARGIN = 0.15;
 const MIN_REGION = 4;
 /** A park is never cut smaller than this, unless its free strip is smaller still. */
 const MIN_PARK = 3;
+/** Paving narrower than this is not worth a slab of its own. */
+const MIN_PLAZA = 0.2;
+/** Gap kept between a park and the paving around it, so the two never share an edge. */
+const PLAZA_SEAM = 0.001;
 /** Parks closer than this, edge to edge, read as one cluster rather than separate places. */
 export const MIN_PARK_GAP = 4;
 
@@ -53,6 +57,8 @@ export interface StreetMap {
   asphalt: Rect;
   blocks: Rect[];
   parks: Rect[];
+  /** Free space that no park covers, paved so the city has no bare lots. */
+  plazas: Rect[];
   centerLines: CenterLine[];
   crosswalks: Crosswalk[];
   signs: RoadSign[];
@@ -67,8 +73,8 @@ interface Row {
 
 /**
  * Derives a street grid from a city layout: every district becomes a raised
- * block with a sidewalk, the gaps between them become roads, and unused space
- * becomes parks. Pure and deterministic.
+ * block with a sidewalk, the gaps between them become roads, unused space
+ * becomes parks and plazas. Pure and deterministic.
  */
 export function buildStreetMap(layout: CityLayout): StreetMap {
   const rows = groupRows(layout.districts);
@@ -83,6 +89,7 @@ export function buildStreetMap(layout: CityLayout): StreetMap {
       asphalt: { x: 0, z: 0, width: 0, depth: 0 },
       blocks,
       parks: [],
+      plazas: [],
       centerLines: [],
       crosswalks: [],
       signs: [],
@@ -136,10 +143,13 @@ export function buildStreetMap(layout: CityLayout): StreetMap {
     }
   });
 
+  const { parks, plazas } = distributeParks(rows, asphalt);
+
   return {
     asphalt,
     blocks,
-    parks: distributeParks(rows, asphalt),
+    parks,
+    plazas,
     centerLines,
     crosswalks,
     signs: [],
@@ -202,14 +212,59 @@ function spansBetween(
  * Scatters parks over the free space of the city. Every free strip offers one
  * park of varied size and offset, and an offer is refused when it would line up
  * with a park that is already placed, so parks end up in different areas.
+ * Whatever no park covers is returned as plaza, so no lot stays bare.
  */
-function distributeParks(rows: Row[], asphalt: Rect): Rect[] {
+function distributeParks(rows: Row[], asphalt: Rect): { parks: Rect[]; plazas: Rect[] } {
   const parks: Rect[] = [];
+  const plazas: Rect[] = [];
   for (const region of freeRegions(rows, asphalt)) {
     const park = carvePark(region);
-    if (parks.every((other) => apartFrom(park, other))) parks.push(park);
+    if (parks.every((other) => apartFrom(park, other))) {
+      parks.push(park);
+      plazas.push(...around(region, park));
+    } else {
+      plazas.push(region);
+    }
   }
-  return parks;
+  return { parks, plazas };
+}
+
+/** The strips of a free region that the park in it does not cover. */
+function around(region: Rect, park: Rect): Rect[] {
+  const left = region.x - region.width / 2;
+  const right = region.x + region.width / 2;
+  const top = region.z - region.depth / 2;
+  const bottom = region.z + region.depth / 2;
+  // Held just off the park so the paving and the grass never share an edge.
+  const parkLeft = park.x - park.width / 2 - PLAZA_SEAM;
+  const parkRight = park.x + park.width / 2 + PLAZA_SEAM;
+  const parkTop = park.z - park.depth / 2 - PLAZA_SEAM;
+  const parkBottom = park.z + park.depth / 2 + PLAZA_SEAM;
+
+  const strips: Rect[] = [];
+  if (parkTop - top >= MIN_PLAZA) {
+    strips.push({ x: region.x, z: (top + parkTop) / 2, width: region.width, depth: parkTop - top });
+  }
+  if (bottom - parkBottom >= MIN_PLAZA) {
+    strips.push({
+      x: region.x,
+      z: (parkBottom + bottom) / 2,
+      width: region.width,
+      depth: bottom - parkBottom,
+    });
+  }
+  if (parkLeft - left >= MIN_PLAZA) {
+    strips.push({ x: (left + parkLeft) / 2, z: park.z, width: parkLeft - left, depth: park.depth });
+  }
+  if (right - parkRight >= MIN_PLAZA) {
+    strips.push({
+      x: (parkRight + right) / 2,
+      z: park.z,
+      width: right - parkRight,
+      depth: park.depth,
+    });
+  }
+  return strips;
 }
 
 /** Strips of unused space: beside a row that stops short, and under a district that is shorter than its row. */

@@ -166,6 +166,217 @@ h2 {
   top: var(--gap);
   left: var(--gap);
   width: 290px;
+  transition:
+    top 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    left 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.3s ease,
+    opacity 0.3s ease;
+}
+
+/* Before a repository is loaded the form is the whole page: centred, larger, animated. */
+#landing {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  background:
+    radial-gradient(55% 45% at 50% 46%, rgba(77, 163, 255, 0.2), transparent 70%),
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px) 0 0 / 48px 48px;
+  animation: landing-drift 26s linear infinite;
+}
+
+#landing::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 46%, transparent 35%, rgba(6, 10, 16, 0.6) 100%);
+}
+
+body.idle #landing {
+  opacity: 1;
+}
+
+body.idle #panel-side,
+body.idle #help,
+body.idle #hud,
+body.idle .hud-toggle,
+body.idle #collapse-input {
+  display: none;
+}
+
+body.idle #panel-input {
+  top: 50%;
+  left: 50%;
+  right: auto;
+  width: min(430px, calc(100vw - 2 * var(--gap)));
+  padding: 24px 26px 20px;
+  border-radius: 16px;
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(10, 14, 20, 0.88);
+  box-shadow:
+    0 28px 80px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(77, 163, 255, 0.14);
+  transform: translate(-50%, -50%);
+  animation: card-in 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+body.idle #panel-input > * {
+  animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+body.idle #panel-input > *:nth-child(2) {
+  animation-delay: 0.08s;
+}
+
+body.idle #panel-input > *:nth-child(3) {
+  animation-delay: 0.14s;
+}
+
+body.idle #panel-input > *:nth-child(4) {
+  animation-delay: 0.2s;
+}
+
+body.idle #panel-input > *:nth-child(5) {
+  animation-delay: 0.26s;
+}
+
+body.idle #panel-input > *:nth-child(6) {
+  animation-delay: 0.32s;
+}
+
+body.idle #panel-input > h1 {
+  animation:
+    rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both,
+    shimmer 7s linear infinite;
+}
+
+body.idle h1 {
+  font-size: clamp(1.7rem, 3.4vw, 2.3rem);
+  letter-spacing: 0;
+  background: linear-gradient(100deg, #eef2f7 25%, #4da3ff 48%, #eef2f7 72%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+body.idle .tagline {
+  font-size: 0.9rem;
+  margin-bottom: 14px;
+}
+
+body.idle #panel-input input[type='text'] {
+  padding: 10px 12px;
+  font-size: 0.95rem;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+body.idle #panel-input input[type='text']:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(77, 163, 255, 0.25);
+}
+
+body.idle #load {
+  position: relative;
+  overflow: hidden;
+  margin-top: 16px;
+  padding: 10px 14px;
+  font-size: 0.95rem;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(77, 163, 255, 0.28);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+body.idle #load:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 30px rgba(77, 163, 255, 0.4);
+}
+
+body.idle #load::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.35) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: sweep 3.2s ease-in-out infinite;
+}
+
+.examples {
+  display: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+body.idle .examples {
+  display: flex;
+}
+
+.examples button {
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  border-radius: 999px;
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease;
+}
+
+.examples button:hover {
+  transform: translateY(-1px);
+  background: rgba(77, 163, 255, 0.22);
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -44%) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -220% 0;
+  }
+}
+
+@keyframes sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes landing-drift {
+  to {
+    background-position:
+      0 0,
+      48px 48px,
+      48px 48px;
+  }
 }
 
 #hud {
@@ -245,13 +456,94 @@ h2 {
   pointer-events: none;
   z-index: 90;
 }
-
 #toast[data-kind='error'] {
   color: var(--danger);
 }
 
 #toast[data-kind='warning'] {
   color: var(--warning);
+}
+
+#code {
+  top: var(--gap);
+  right: var(--gap);
+  bottom: var(--gap);
+  width: min(620px, 46vw);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 80;
+}
+
+.code-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 8px 12px;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+#code-path {
+  margin: 0;
+  flex: 1;
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+}
+
+#code-note {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+#code-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 6px 0 10px;
+  font-family:
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.code-line {
+  display: flex;
+  gap: 12px;
+  padding: 0 12px;
+}
+
+.code-line:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.code-number {
+  flex: none;
+  width: 3.2em;
+  text-align: right;
+  color: #7c8798;
+  user-select: none;
+}
+
+.code-text {
+  white-space: pre;
+}
+
+#tooltip.preview {
+  white-space: pre;
+  font-family:
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+  max-width: min(520px, calc(100vw - 2 * var(--gap)));
 }
 
 #help {
@@ -499,12 +791,27 @@ button[aria-pressed='true'] {
 }
 
 @media (max-width: 1100px) {
+  /* The bar moves to the bottom centre so it never sits on the minimap. */
   #hud {
     top: auto;
     bottom: var(--gap);
-    left: auto;
-    right: var(--gap);
-    transform: none;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+  }
+
+  #hud.collapsed {
+    transform: translateX(-50%) translateY(calc(100% + var(--gap)));
+  }
+
+  .hud-toggle {
+    top: auto;
+    bottom: 64px;
+  }
+
+  .hud-toggle.collapsed {
+    top: auto;
+    bottom: var(--gap);
   }
 
   #help {
@@ -529,8 +836,17 @@ button[aria-pressed='true'] {
   #hud {
     left: var(--gap);
     right: var(--gap);
+    transform: none;
     flex-wrap: wrap;
     justify-content: space-between;
+  }
+
+  #hud.collapsed {
+    transform: translateY(calc(100% + var(--gap)));
+  }
+
+  .hud-toggle {
+    bottom: 96px;
   }
 
   /* Stack the corner furniture so the map, the legend and the controls never overlap. */
@@ -551,6 +867,13 @@ button[aria-pressed='true'] {
 
   #toast {
     top: 56px;
+  }
+
+  #code {
+    left: var(--gap);
+    width: auto;
+    top: 56px;
+    bottom: 96px;
   }
 
   #fps {

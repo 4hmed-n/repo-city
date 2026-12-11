@@ -41,15 +41,15 @@ const DAY: Preset = {
 const NIGHT: Preset = {
   elevation: 55,
   azimuth: 310,
-  lightColor: 0x9db8ff,
-  lightIntensity: 3.0, // Much brighter moonlight
-  hemiSky: 0x6a7faa, // Much brighter night sky
-  hemiGround: 0x4a4e55, // Much brighter ground reflection
-  hemiIntensity: 4.0, // Much brighter ambient
-  fogColor: 0x353d4e, // Lighter fog
-  fogNear: 100,
-  fogFar: 700,
-  exposure: 2.2, // Much brighter exposure
+  lightColor: 0x8fa8ff,
+  lightIntensity: 0.9,
+  hemiSky: 0x2c3a57,
+  hemiGround: 0x1b1e25,
+  hemiIntensity: 1.3,
+  fogColor: 0x121824,
+  fogNear: 90,
+  fogFar: 600,
+  exposure: 1.0,
 };
 
 const LIGHT_DISTANCE = 200;

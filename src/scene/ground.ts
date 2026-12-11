@@ -58,6 +58,17 @@ export function buildGround(map: StreetMap): Ground {
     group.add(parks);
   }
 
+  if (map.plazas.length > 0) {
+    const plazaBuffer = newQuadBuffer();
+    for (const plaza of map.plazas) addSlab(plazaBuffer, plaza, CURB_HEIGHT);
+    const plazas = new THREE.Mesh(
+      keep(toGeometry(plazaBuffer)),
+      keep(new THREE.MeshLambertMaterial({ map: keep(noiseTexture(0x8a8f96, 9, 51, 16)) })),
+    );
+    plazas.receiveShadow = true;
+    group.add(plazas);
+  }
+
   const matrices = markingMatrices(map);
   if (matrices.length > 0) {
     const markings = new THREE.InstancedMesh(
