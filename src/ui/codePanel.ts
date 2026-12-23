@@ -17,7 +17,7 @@ export class CodePanel {
   }
 
   show(path: string, text: string): void {
-    const lines = text.split('\n');
+    const lines = text.split('\n', MAX_LINES + 1);
     const shown = lines.slice(0, MAX_LINES);
     const fragment = document.createDocumentFragment();
     shown.forEach((line, index) => {
@@ -34,7 +34,7 @@ export class CodePanel {
     });
     this.elements.body.replaceChildren(fragment);
     this.setNote(
-      lines.length > shown.length ? `Showing the first ${shown.length} of ${lines.length} lines.` : '',
+      lines.length > shown.length ? `Showing the first ${shown.length} lines. Download the file from GitHub to see the rest.` : '',
     );
     this.open(path);
   }

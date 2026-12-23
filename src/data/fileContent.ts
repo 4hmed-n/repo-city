@@ -30,7 +30,7 @@ export function cachedText(sha: string): string | null {
   try {
     const stored = window.localStorage.getItem(CACHE_PREFIX + sha);
     if (stored === null) return null;
-    memory.set(sha, stored);
+    remember(sha, stored);
     return stored;
   } catch {
     return null;
@@ -124,8 +124,16 @@ function looksBinary(bytes: Uint8Array): boolean {
   return false;
 }
 
-function writeCache(sha: string, text: string): void {
+function remember(sha: string, text: string): void {
   memory.set(sha, text);
+  if (memory.size > CACHE_LIMIT) {
+    const oldest = memory.keys().next().value;
+    if (oldest !== undefined) memory.delete(oldest);
+  }
+}
+
+function writeCache(sha: string, text: string): void {
+  remember(sha, text);
   try {
     window.localStorage.setItem(CACHE_PREFIX + sha, text);
     const order = readIndex().filter((entry) => entry !== sha);
