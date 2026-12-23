@@ -94,6 +94,65 @@ function start(): void {
     else code.showMessage(building.path, describeFileError(result.error));
   }
 
+  const files = element<HTMLDialogElement>('#files');
+  const query = element<HTMLInputElement>('#file-query');
+  const folder = element<HTMLSelectElement>('#file-folder');
+  const results = element<HTMLElement>('#file-results');
+  let entries: { city: number; index: number; label: string; district: string }[] = [];
+
+  function listFiles(limit = 60): void {
+    const term = query.value.trim().toLowerCase();
+    const matches = entries.filter(entry =>
+      (!folder.value || entry.district === folder.value) && entry.label.toLowerCase().includes(term),
+    );
+    element<HTMLElement>('#file-count').textContent = matches.length
+      ? String(matches.length) + (matches.length === 1 ? ' mapped file' : ' mapped files')
+      : 'No matching files. Try another path or district.';
+    const fragment = document.createDocumentFragment();
+    for (const entry of matches.slice(0, limit)) {
+      const button = document.createElement('button');
+      button.textContent = entry.label;
+      button.onclick = () => {
+        files.close();
+        if (mode === 'orbit') scene.focus(entry.city, entry.index);
+        void openFile(entry.city, entry.index);
+      };
+      fragment.append(button);
+    }
+    if (matches.length > limit) {
+      const more = document.createElement('button');
+      more.textContent = 'Show more';
+      more.onclick = () => {
+        listFiles(limit + 60);
+        results.querySelectorAll('button')[limit]?.focus();
+      };
+      fragment.append(more);
+    }
+    results.replaceChildren(fragment);
+  }
+
+  element<HTMLButtonElement>('#browse-files').onclick = () => {
+    entries = loaded.flatMap((repo, city) =>
+      repo.layout.buildings.map(({ path }, index) => {
+        const prefix = loaded.length > 1 ? repo.snapshot.fullName + ' / ' : '';
+        const dir = path.substring(0, path.lastIndexOf('/'));
+        return { city, index, label: prefix + path, district: prefix + (dir || '/') };
+      }),
+    );
+    entries.sort((a, b) => a.label.localeCompare(b.label));
+    folder.replaceChildren(new Option('All districts', ''));
+    for (const dir of [...new Set(entries.map(entry => entry.district))].sort()) {
+      folder.add(new Option(dir, dir));
+    }
+    query.value = '';
+    listFiles();
+    files.showModal();
+  };
+  query.oninput = folder.onchange = () => listFiles();
+  query.onkeydown = event => {
+    if (event.key === 'Enter') results.querySelector('button')?.click();
+  };
+
   function nearestBuilding(x: number, z: number): { city: number; building: number } | null {
     let bestCity = -1;
     let bestBuilding = -1;

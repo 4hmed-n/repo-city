@@ -4,6 +4,8 @@ See a public GitHub repository as a walkable 3D city, and compare two side by si
 
 Live demo: https://4hmed-n.github.io/repo-city/
 
+Choose **Browse files** in the city information panel to filter mapped files by district or path. Press Enter to open the first match. In Orbit, the camera also focuses on its building.
+
 ## Setup
 
 ```

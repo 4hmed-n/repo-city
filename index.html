@@ -104,6 +104,7 @@
           <button type="button" data-color="type" aria-pressed="true">Type</button>
           <button type="button" data-color="diff" aria-pressed="false">Difference</button>
         </div>
+        <button id="browse-files" type="button" aria-haspopup="dialog">Browse files</button>
         <h2 id="legend-title">File types</h2>
         <ul id="legend"></ul>
         <div id="stats"></div>
@@ -129,5 +130,12 @@
     </div>
 
     <script type="module" src="/src/main.ts"></script>
+    <dialog id="files" aria-labelledby="files-heading">
+      <form method="dialog"><button>Close</button><h2 id="files-heading">City files</h2></form>
+      <input type="search" id="file-query" aria-label="Search file paths" placeholder="Search file paths" autofocus />
+      <select id="file-folder" aria-label="District"></select>
+      <p id="file-count" role="status"></p>
+      <div id="file-results"></div>
+    </dialog>
   </body>
 </html>

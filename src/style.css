@@ -888,3 +888,39 @@ button[aria-pressed='true'] {
     animation: none !important;
   }
 }
+
+#files {
+  color: var(--text);
+  background: #172231;
+  border: 1px solid var(--panel-border);
+  border-radius: 16px;
+  padding: 20px;
+  width: min(580px, 92vw);
+  max-height: 82dvh;
+  overflow: auto;
+}
+#files::backdrop { background: #061020aa; }
+#files form { display: block; }
+#files form button { float: right; }
+#files h2 { margin: 0 0 20px; }
+#files input, #files select {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  padding: 10px;
+  margin: 8px 0;
+  background: #0e1725;
+  color: white;
+  border: 1px solid #566882;
+  border-radius: 8px;
+}
+#file-count { color: #bccee5; font-size: .88rem; }
+#file-results button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 11px;
+  margin-top: 4px;
+  font-family: ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}
